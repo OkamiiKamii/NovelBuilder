@@ -63,6 +63,13 @@ export const lessonPhrases: readonly (readonly [string, string])[] = [
   ['Open More: the card says how many of the six are ready, and which is next.', 'Open Analytics → Keepsakes → Submission kit: it says how many of the six are ready, and which is next.'],
   ['Open More. The keepsakes row says how many you have not opened yet, and those come first.', 'Open Analytics → Keepsakes. The row says how many you have not opened yet, and those come first.'],
   ['Open More and press ', 'Open Analytics → Keepsakes and press '],
+  [
+    'A system has two halves, switched at the top: In the story (its window, the climb, the face-off, the ledger, what the pages name) and The blueprint (its rules and sheets). A system just begun opens on its blueprint.',
+    'A system is one page of short sections: Stats, Health & energy, Levels, Ranks, the system’s own groups (classes, skills and so on), Tables and Characters. Each has + Add; press a row to edit it in a pop-up; the Ranks line opens all the ranks. At the bottom, See it in your story opens the window, the climb, the face-off, the ledger and what the pages name.',
+  ],
+  ['In The blueprint, define attributes and resources, then levels or named stages.', 'Under Stats and Health & energy, add your numbers and pools, then Levels or named stages.'],
+  ['Change the system in the tabs below (a stat renamed, a formula, a starting value) and the window changes at once.', 'Change the system on its page (a stat renamed, a formula, a starting value) and the window changes at once.'],
+  ['Organize, Systems: In the story (or under the systems), for what is no one’s and who holds the rest.', 'Organize, Systems: See it in your story at the bottom of a system’s page, for what is no one’s and who holds the rest.'],
   ['Open Visualize → ', 'Open Organize → Visualize → '],
   ['(Plan → Calendar)', '(Organize → Plan → Calendar)'],
   ['in Visualize → Timeline', 'in Organize → Visualize → Timeline'],

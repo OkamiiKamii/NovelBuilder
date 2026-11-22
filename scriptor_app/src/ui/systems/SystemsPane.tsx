@@ -13,9 +13,8 @@ import { PageScroll } from '../pageScroll';
 import { StoryModel } from '../../domain/model/storyModel';
 import type { SystemBlueprint } from '../../domain/records/system';
 import { galleryWords } from '../../domain/systems/screens/gallery';
-import { systemsModeKey, systemsOf, systemsPath, systemsWords } from '../../domain/systems/screens/systemsPage';
+import { systemsOf, systemsPath, systemsWords } from '../../domain/systems/screens/systemsPage';
 import { GoldButton, Icon, Muted } from '../kit';
-import { useLibrary } from '../LibraryContext';
 import { colors, fonts, space } from '../theme';
 import { AddSystemSheet, SystemGallery } from './SystemGallery';
 import { SystemSwitch } from './SystemSwitch';
@@ -24,7 +23,6 @@ import { LevelsView } from './PageReadings';
 
 export function SystemsPane() {
   const sys = useSystems();
-  const lib = useLibrary();
   const router = useRouter();
   const [choosing, setChoosing] = useState(false);
   const model = useMemo(() => (sys ? StoryModel.fromSnapshot(sys.snapshot) : null), [sys]);
@@ -37,12 +35,6 @@ export function SystemsPane() {
   /** Shows the system made: its blueprint (a new one is built in its rules first); begun from the pages, it already holds
    * the hero and what they can do, so it is shown in the story, their window first. */
   const made = (id: string, own: boolean) => {
-    if (own) {
-      lib.saves.saveNow(`setting:${systemsModeKey}`, () => {
-        lib.settings.write(systemsModeKey, 'story');
-        lib.novels.touchSettings();
-      });
-    }
     router.navigate(systemsPath(own ? { systemId: id } : { systemId: id, tab: 'variables' }) as never);
   };
 

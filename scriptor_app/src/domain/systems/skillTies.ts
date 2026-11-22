@@ -7,10 +7,9 @@ import { abilityId } from '../model/entityRef';
 import { type AbilityRecord, type StoryModel } from '../model/storyModel';
 import { type Category, standIn } from '../records/category';
 import { Entry } from '../records/entry';
-import { maps } from '../records/jsonRecord';
 import { type SysItem, type SystemBlueprint, isSystemOn } from '../records/system';
 import { dartToLowerCase, dartTrim } from '../text/dartString';
-import { SheetProfile, computeSheet } from './compute';
+import { type SheetItem, SheetProfile, computeSheet } from './compute';
 
 const same = (a: string, b: string) => dartToLowerCase(dartTrim(a)) === dartToLowerCase(dartTrim(b));
 
@@ -35,6 +34,22 @@ export function isJobSystem(system: SystemBlueprint): boolean {
 /** The Job systems that still have a Skills group (`model.systems` holds only the On ones), in model order. */
 export const jobSystems = (model: StoryModel): SystemBlueprint[] => [...model.systems.values()].filter((s) => isJobSystem(s) && skillsGroupOf(s) !== null);
 
+/** What the sheet says about one item held alone: its effects, costs and warnings. */
+export const itemSheet = (system: SystemBlueprint, item: SysItem): SheetItem | undefined => computeSheet(system, new SheetProfile({ itemIds: [item.id] })).items[0];
+
+/** Short plain lines for what an item changes: "Strength ×20 at rank S", "Agility +5". Pass `sheet` when already computed. */
+export function boostLines(system: SystemBlueprint, item: SysItem, sheet: SheetItem | undefined = itemSheet(system, item)): string[] {
+  const rank = system.rankName(item);
+  // The sheet writes "× 20"; a short line reads "×20".
+  const say = (m: SysItem['modifiers'][number], line: string) => (m.byRank && rank.length > 0 ? `${line.replace('× ', '×')} at rank ${rank}` : line.replace('× ', '×'));
+  // The sheet skips a modifier it cannot place; with all placed, effects and modifiers pair up.
+  if (sheet !== undefined && sheet.effects.length === item.modifiers.length) return item.modifiers.map((m, i) => say(m, sheet.effects[i]));
+  return item.modifiers.flatMap((m) => {
+    const line = itemSheet(system.withFields({ items: [{ ...item.raw, modifiers: [m.raw] }] }), item)?.effects[0];
+    return line === undefined ? [] : [say(m, line)];
+  });
+}
+
 export type SkillTie = {
   abilityId: string;
   system: SystemBlueprint;
@@ -56,14 +71,9 @@ export function skillTieOf(model: StoryModel, entryId: string): SkillTie | null 
   const ability = id === null ? undefined : model.abilities.get(id);
   if (id === null || ability === undefined || !isSystemOn(ability.system)) return null;
   const { system, item } = ability;
-  // One modifier at a time, so each line knows whether it came from the rank.
-  const boosts = item.modifiers.flatMap((m) => {
-    const only = system.withFields({ items: maps(system.raw['items']).map((i) => (i['id'] === item.id ? { ...i, modifiers: [m.raw] } : i)) });
-    // The sheet writes "× 20"; a short line reads "×20".
-    const line = computeSheet(only, new SheetProfile({ itemIds: [item.id] })).items[0]?.effects[0]?.replace('× ', '×');
-    return line === undefined ? [] : [m.byRank && system.rankName(item).length > 0 ? `${line} at rank ${system.rankName(item)}` : line];
-  });
-  const costs = computeSheet(system, new SheetProfile({ itemIds: [item.id] })).items[0]?.costs ?? [];
+  const sheet = itemSheet(system, item);
+  const boosts = boostLines(system, item, sheet);
+  const costs = sheet?.costs ?? [];
   const holders: SkillTie['holders'] = [];
   for (const s of model.sheets) {
     const who = model.entries.get(s.entryId);

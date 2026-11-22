@@ -71,7 +71,7 @@ const modifierOpWords: Readonly<Record<string, string>> = { add: 'Add', multiply
 export const blueprintBesideFrom = 1000;
 
 /** Where Systems is: `/organize/systems`, with the system, tab and sheet to open. */
-export function systemsPath(args: { systemId?: string | null; tab?: string | null; sheetId?: string | null } = {}): string {
+export function systemsPath(args: { systemId?: string | null; tab?: string | null; sheetId?: string | null; itemId?: string | null } = {}): string {
   const query: string[] = [];
   const add = (key: string, value: string | null | undefined) => {
     if (value !== null && value !== undefined) query.push(`${key}=${encodeURIComponent(value)}`);
@@ -79,6 +79,8 @@ export function systemsPath(args: { systemId?: string | null; tab?: string | nul
   add('system', args.systemId);
   add('tab', args.tab);
   add('sheet', args.sheetId);
+  // One thing of the system (a skill): its sheet opens.
+  add('item', args.itemId);
   return `/organize/systems${query.length === 0 ? '' : `?${query.join('&')}`}`;
 }
 

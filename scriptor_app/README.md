@@ -125,10 +125,12 @@ them meanwhile).
 
 **Phase 5c** built Systems and character progression. Organize › Systems: the gallery (four presets, each with a live
 example status window, or blank; your book's own system when its chapters read like one; levels in your pages), and a
-system's page in two halves. **The blueprint**: name and what it is; attributes and resources; formulas checked as they
-are typed; levels and realms (numbered with a cap, points and an XP curve with its preview, or named stages with
-requirements and what each grants); ranks; groups (one at a time or many); items with rank, parent, requirements,
-changes, costs, cooldown, affinity and evolution; tables; sheets for any character or entry. **In the story**: the
+system's page: one page of short sections, each with + Add; press a row to edit it in a pop-up. **Stats** and **Health &
+energy** (formulas checked as they are typed); **Levels** and realms (numbered with a cap, points and an XP curve with
+its preview, or named stages with requirements and what each grants); **Ranks** (one line; press it to open all the
+ranks); the system's own groups (one at a time or many) with their items (rank, parent, requirements, changes, costs,
+cooldown, affinity and evolution); **Tables**; and **Characters** (sheets for any character or entry). At the bottom,
+**See it in your story**: the
 live status window (game status, cultivation record, arcane ledger or threat dossier, shareable as a picture), the
 climb, the face-off, the system speaks (messages in four bracket styles, copied), the ledger of numbers in the pages,
 levels in the pages and names the system lacks. On a character: the **Status** tab (shown when the novel has systems;

@@ -139,6 +139,7 @@ describe('the live window, the halves, the blueprint’s window', () => {
     expect(tabOf('nonsense')).toBe('variables');
     expect(systemsPath({ tab: 'kits' })).toBe('/organize/systems?tab=kits');
     expect(systemsPath()).toBe('/organize/systems');
+    expect(systemsPath({ systemId: 's', itemId: 'i' })).toBe('/organize/systems?system=s&item=i');
   });
 
   test('a tier given a power: a character at that tier holds it, in the window at once, from that tier', () => {

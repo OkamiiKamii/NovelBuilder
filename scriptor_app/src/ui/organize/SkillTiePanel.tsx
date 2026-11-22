@@ -20,9 +20,6 @@ import type { OpenSystems } from '../systems/useSystems';
 import { ChooserField } from './parts';
 import { manySystems, skillChoiceLabel, tieWords, undoTie } from './skillTieWords';
 
-/** The tab of a system that lists its classes, skills and items. */
-const skillsTab = 'kits';
-
 /** "From <system>": the system's side of a tied skill. */
 export function FromSystemPanel({ sys, entry, tie }: { sys: OpenSystems; entry: Entry; tie: SkillTie }) {
   const router = useRouter();
@@ -61,7 +58,7 @@ export function FromSystemPanel({ sys, entry, tie }: { sys: OpenSystems; entry: 
       <OutlineButton
         label={tieWords.openIn(tie.system.name)}
         icon="open-in-new"
-        onPress={() => router.navigate(systemsPath({ systemId: tie.system.id, tab: skillsTab }) as never)}
+        onPress={() => router.navigate(systemsPath({ systemId: tie.system.id, itemId: tie.item.id }) as never)}
         style={styles.start}
       />
       <OutlineButton label={tieWords.untie} icon="link-variant-off" compact tone="muted" onPress={() => setUntying(true)} style={styles.start} />
