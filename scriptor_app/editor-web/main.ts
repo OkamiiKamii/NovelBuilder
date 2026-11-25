@@ -404,7 +404,7 @@ type Incoming =
   | { type: 'focus'; end?: boolean }
   | { type: 'blur' }
   | { type: 'selectText'; paragraph: number; text: string }
-  | { type: 'modes'; typewriter: boolean; bookSetting: boolean }
+  | { type: 'modes'; typewriter: boolean; bookSetting: boolean; firstLetter: boolean }
   | { type: 'sentences' }
   | { type: 'speaking'; range: { from: number; to: number } | null }
   | { type: 'lens'; lens: Lens; names?: Record<string, string[]>; colours?: Record<string, string> }
@@ -547,6 +547,7 @@ function receive(raw: string): void {
         typewriter = m.typewriter;
         document.documentElement.classList.toggle('typewriter', m.typewriter);
         document.body.classList.toggle('book-setting', m.bookSetting);
+        document.body.classList.toggle('first-letter', m.firstLetter);
         keepCaretSteady();
         break;
       case 'sentences':

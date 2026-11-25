@@ -40,6 +40,12 @@ export class StoryOrder {
   }
 }
 
+/** True for the novel's first chapter in reading order (the one Write calls "Chapter 1"), across all parts. Volumes,
+ * scenes and other nodes are never it. */
+export function isFirstChapter(order: StoryOrder, nodeId: string): boolean {
+  return order.chapters.length > 0 && order.chapters[0].id === nodeId;
+}
+
 /** Siblings by `order`, then creation time, then id, as the original app's tree sorts them. */
 export function compareSiblings(a: StoryNode, b: StoryNode): number {
   const byOrder = compareNum(a.order, b.order);

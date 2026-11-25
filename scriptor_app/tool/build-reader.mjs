@@ -71,7 +71,6 @@ p { margin: 0; text-align: var(--align); orphans: 2; widows: 2; }
 .ornament i { width: 0.42em; height: 0.42em; border: 1px solid currentColor; transform: rotate(45deg); }
 p.opens::first-letter { float: left; font-family: 'Cinzel', var(--font); font-weight: 700; font-size: 3.4em;
   line-height: 0.82; padding: 0.06em 0.08em 0 0; }
-p.opens::first-line { font-variant: small-caps; letter-spacing: 0.04em; }
 `;
 
 const html = `<!DOCTYPE html><html><head><meta charset="utf-8">

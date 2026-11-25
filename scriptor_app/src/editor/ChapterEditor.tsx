@@ -87,8 +87,8 @@ export type ChapterEditorHandle = {
   flush(): Promise<void>;
   /** The text before and after the caret's paragraph, or why it cannot be split. */
   split(): Promise<{ ok: boolean; head?: JsonMap; tail?: JsonMap; reason?: string }>;
-  /** Focus mode's typewriter, and "set like a book". */
-  modes(typewriter: boolean, bookSetting: boolean): void;
+  /** Focus mode's typewriter, "set like a book", and whether this chapter shows the raised first letter. */
+  modes(typewriter: boolean, bookSetting: boolean, firstLetter: boolean): void;
   /** The sentences from the caret's to the chapter's end, for Listen. */
   sentences(): Promise<Sentence[]>;
   /** Turns a lens on or off (red pencil, voices); names and colours are the cast's, for voices. */
@@ -190,7 +190,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, Props>(function Cha
           pendingSplit.current = resolve;
           post({ type: 'split' });
         }),
-      modes: (typewriter, bookSetting) => post({ type: 'modes', typewriter, bookSetting }),
+      modes: (typewriter, bookSetting, firstLetter) => post({ type: 'modes', typewriter, bookSetting, firstLetter }),
       sentences: () =>
         new Promise<Sentence[]>((resolve) => {
           pendingSentences.current = resolve;

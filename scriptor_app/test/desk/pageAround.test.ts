@@ -230,7 +230,7 @@ describe('the first page', () => {
     expect(view.offerPlan).toBe(false);
     expect(view.waysIn.map((w) => w.label)).toEqual(['A line of dialogue', 'A place', 'The middle of things']);
     expect(firstPageWays[0].prompt).toContain('Someone speaks.');
-    expect(view.footer).toBe('Write on the first line above; this page goes with your first word.');
+    expect(view.footer).toBe('Start writing on the page; this note goes with your first word.');
   });
 
   test('the purpose is the objective, else the summary; with no plan, the offer to plan it', () => {

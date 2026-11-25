@@ -4,6 +4,7 @@
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import {
+  firstLetterChoices,
   fontSizeRange,
   lineHeightRange,
   pageColours,
@@ -130,7 +131,7 @@ export function WritingSettingsSheet({
       <View style={styles.toggle}>
         <View style={styles.flex}>
           <Text style={styles.toggleTitle}>Set like a book</Text>
-          <Text style={styles.toggleNote}>A raised first letter and small capitals; scene breaks as ornaments. Display only.</Text>
+          <Text style={styles.toggleNote}>A big first letter (choose where below); scene breaks as ornaments. Display only.</Text>
         </View>
         <Switch
           value={prefs.setLikeABook}
@@ -140,6 +141,16 @@ export function WritingSettingsSheet({
           accessibilityLabel="Set like a book"
         />
       </View>
+      {prefs.setLikeABook && (
+        <>
+          <Text style={styles.label}>BIG FIRST LETTER</Text>
+          <View style={styles.chips}>
+            {firstLetterChoices.map((c) => (
+              <Chip key={c.value} label={c.label} selected={prefs.firstLetter === c.value} onPress={() => onChange({ firstLetter: c.value })} />
+            ))}
+          </View>
+        </>
+      )}
       <Text style={styles.label}>ATMOSPHERE</Text>
       <View style={styles.chips}>
         {atmospheres.map((a) => (

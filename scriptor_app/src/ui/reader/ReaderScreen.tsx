@@ -27,6 +27,7 @@ import { Chip, IconButton, Muted, OutlineButton } from '../kit';
 import { useLibrary, useLibraryRevision } from '../LibraryContext';
 import { colors, fonts, sizeClassOf, space } from '../theme';
 import { useToast } from '../toast';
+import { useWritingPrefs } from '../write/deskState';
 import { AppearanceSheet, ContentsSheet, PublishSheet } from './ReaderSheets';
 
 export function ReaderScreen() {
@@ -84,7 +85,9 @@ export function ReaderScreen() {
   const view = useRef<ReaderViewHandle>(null);
   const [ready, setReady] = useState(0);
   const css = useMemo(() => bookCss(prefs), [prefs]);
-  const sections = useMemo(() => (book ? bookSections(book, prefs, mode) : []), [book, prefs, mode]);
+  // The drop cap follows the writer's setting in Write (first chapter only, by default).
+  const firstLetter = useWritingPrefs()[0].firstLetter;
+  const sections = useMemo(() => (book ? bookSections(book, prefs, mode, firstLetter) : []), [book, prefs, mode, firstLetter]);
   const placeRef = useRef(place);
   placeRef.current = place;
   // The book goes to the page when it (re)starts, and when the book or how it is set changes: at the same place.

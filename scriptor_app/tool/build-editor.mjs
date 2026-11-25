@@ -33,12 +33,12 @@ const css = `
   --text: #F8FAFC; --muted: #94A3B8; --gold: #F3B63A; --sky: #38BDF8; --page: transparent;
   --font: 'Merriweather', Georgia, serif; --heading: 'Cinzel', Georgia, serif;
 }
-/* Set like a book: a raised first letter and small capitals on the chapter's first paragraph (display only). */
-body.book-setting #editor .ProseMirror > p:first-child::first-letter {
+/* Set like a book: a raised first letter on the chapter's first paragraph, where the writer's setting shows one
+   (display only). The rest of the first line reads like every other line. */
+body.book-setting.first-letter #editor .ProseMirror > p:first-child::first-letter {
   float: left; font-family: var(--heading); color: var(--gold); font-size: 2.6em; line-height: 0.9;
   padding: 0.06em 0.08em 0 0;
 }
-body.book-setting #editor .ProseMirror > p:first-child::first-line { font-variant: small-caps; letter-spacing: 0.03em; }
 body.book-setting #editor .ProseMirror p.scene-break { text-align: center; letter-spacing: 0.5em; color: var(--muted); }
 /* Focus mode's typewriter: the text fades away from the line being typed, which stays at 45% of the page. */
 html.typewriter { -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 28%, #000 62%, transparent 100%); }

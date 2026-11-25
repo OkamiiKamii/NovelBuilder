@@ -7,6 +7,7 @@ import { blocksOf } from '../domain/exchange/renderBook';
 import type { Run } from '../domain/exchange/compile';
 import { type Book, castLines, type Section } from '../domain/reader/book';
 import { type ReaderFont, type ReaderPrefs, resolveLook } from '../domain/reader/readerPrefs';
+import { type FirstLetter, showsFirstLetter } from '../domain/writingPrefs';
 import type { ReaderMode, ReaderSectionHtml } from './ReaderView';
 
 /** The typefaces already on an Android device (the Flutter reader's choice there), with the same fallbacks. */
@@ -63,8 +64,13 @@ function lines(text: string, style: string): string {
     .join('');
 }
 
+/** Whether the chapter at `index` opens with a drop cap: the first chapter of the book in reading order, by the rule. */
+function dropCapAt(book: Book, index: number, firstLetter: FirstLetter): boolean {
+  return showsFirstLetter(firstLetter, index === book.sections.findIndex((s) => s.kind === 'chapter'));
+}
+
 /** One section's pages, as the Flutter reader sets them. */
-export function sectionHtml(book: Book, index: number, prefs: ReaderPrefs): string {
+export function sectionHtml(book: Book, index: number, prefs: ReaderPrefs, firstLetter: FirstLetter = 'first'): string {
   const s = book.sections[index];
   const look = resolveLook(prefs);
   const L = prefs.leading;
@@ -118,17 +124,17 @@ export function sectionHtml(book: Book, index: number, prefs: ReaderPrefs): stri
           .join('')
       );
     case 'chapter':
-      return chapterHtml(book, s, prefs);
+      return chapterHtml(book, s, prefs, dropCapAt(book, index, firstLetter));
   }
 }
 
 /** A chapter: its label, its title, then the author's text. */
-function chapterHtml(book: Book, s: Section, prefs: ReaderPrefs, body?: { notes: true }): string {
+function chapterHtml(book: Book, s: Section, prefs: ReaderPrefs, dropCap: boolean, body?: { notes: true }): string {
   const look = resolveLook(prefs);
   const L = prefs.leading;
   const paraGap = look.indented ? 0 : prefs.spacing * L;
   // Set as a printed chapter opens: lower on the page, the label in spaced capitals, the title in the display face, an
-  // ornament under it; the first paragraph then opens with a drop cap and its first line in small capitals.
+  // ornament under it; the first paragraph then opens with a drop cap where the writer's setting shows one.
   const head = [
     '<div class="opening">',
     s.showsLabel ? `<p class="label">${esc(s.label.toUpperCase())}</p>` : '',
@@ -136,7 +142,7 @@ function chapterHtml(book: Book, s: Section, prefs: ReaderPrefs, body?: { notes:
     '<div class="ornament" aria-hidden="true"><span></span><i></i><span></span></div>',
     '</div>',
   ].join('');
-  let opened = false;
+  let opened = !dropCap;
   const out: string[] = [];
   let first = true;
   let gapNext = 1.5; // In lines.
@@ -222,8 +228,8 @@ function contentsHtml(book: Book, current: number): string {
 
 /** The book's sections as the page shows them in `mode`: each set on its own, or (a web serial) only the chapters, one
  * at a time, each with its notes and the chapters either side. */
-export function bookSections(book: Book, prefs: ReaderPrefs, mode: ReaderMode): ReaderSectionHtml[] {
-  if (mode !== 'serial') return book.sections.map((s, i) => ({ id: s.id, html: sectionHtml(book, i, prefs) }));
+export function bookSections(book: Book, prefs: ReaderPrefs, mode: ReaderMode, firstLetter: FirstLetter = 'first'): ReaderSectionHtml[] {
+  if (mode !== 'serial') return book.sections.map((s, i) => ({ id: s.id, html: sectionHtml(book, i, prefs, firstLetter) }));
   const chapters = book.sections.map((s, i) => ({ s, i })).filter(({ s }) => s.kind === 'chapter');
   return book.sections.map((s, i) => {
     if (s.kind !== 'chapter') return { id: s.id, html: '' };
@@ -233,6 +239,6 @@ export function bookSections(book: Book, prefs: ReaderPrefs, mode: ReaderMode): 
     const nav = `<div class="nav"><a href="#" ${prev ? `data-jump="${prev.i}"` : 'class="off"'}>‹ ${esc(
       prev ? `Previous: ${prev.s.title}` : 'Previous',
     )}</a><a href="#" ${next ? `data-jump="${next.i}"` : 'class="off"'}>${esc(next ? `Next: ${next.s.title}` : 'Next')} ›</a></div>`;
-    return { id: s.id, html: nav + chapterHtml(book, s, prefs, { notes: true }) + nav };
+    return { id: s.id, html: nav + chapterHtml(book, s, prefs, dropCapAt(book, i, firstLetter), { notes: true }) + nav };
   });
 }

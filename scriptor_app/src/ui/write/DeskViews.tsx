@@ -78,70 +78,110 @@ export function MarginCards({ cards, onPlan }: { cards: MarginCard[]; onPlan: ()
 
 // --------------------------------------------------------------------------------------------------- the first page
 
-/** THE FIRST PAGE (#114): over an empty chapter, where the story stands and what the chapter is for, and three ways
- * in. It goes with the first word. */
+/** THE FIRST PAGE (#114): over an empty chapter, one slim line (what is known of it, a way to plan it); pressed, it opens
+ * in place to where the story stands, what the chapter is for, and three ways in. It goes with the first word. */
 export function FirstPage({ view, onPlan }: { view: FirstPageView; onPlan: () => void }) {
   const [way, setWay] = useState<number | null>(null);
-  return (
-    <ScrollView style={styles.firstPage} contentContainerStyle={styles.firstPageBody} keyboardShouldPersistTaps="handled">
-      <Text style={styles.firstIntro}>{view.intro}</Text>
-      {view.before && (
-        <View style={styles.firstBlock}>
-          <Text style={styles.cardTitle}>{view.before.heading.toUpperCase()}</Text>
-          <Text style={styles.cardSub}>{view.before.ends}</Text>
-          <Text style={styles.cardText} numberOfLines={5}>
-            {view.before.text}
+  const [open, setOpen] = useState(false);
+  const noted = view.purpose !== '' || view.beats.length > 0 || view.before !== null || view.onThePage !== null || view.movingHere.length > 0;
+  const summary = view.purpose
+    ? `Planned: ${view.purpose}`
+    : view.beats.length > 0
+      ? `Planned: ${plural(view.beats.length, 'beat')}`
+      : noted
+        ? 'Notes for this chapter'
+        : view.offerPlan
+          ? 'No plan yet'
+          : 'Notes are beside the page';
+  const more = noted && !view.offerPlan ? 'More' : 'A way in';
+  if (!open) {
+    return (
+      <View style={styles.firstBar}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: false }}
+          accessibilityLabel={`${summary}. ${more}`}
+          onPress={() => setOpen(true)}
+          style={styles.firstBarMain}
+        >
+          {/* A short summary ("No plan yet") keeps its whole width; a long one wraps to two lines. */}
+          <Text style={[styles.firstBarText, summary.length <= 14 && styles.firstBarShort]} numberOfLines={2}>
+            {summary}
           </Text>
-        </View>
-      )}
-      {view.purpose ? (
-        <View style={styles.firstBlock}>
-          <Text style={styles.cardTitle}>THIS CHAPTER IS FOR</Text>
-          <Text style={styles.cardText}>{view.purpose}</Text>
-        </View>
-      ) : null}
-      {view.beats.length > 0 && (
-        <View style={styles.firstBlock}>
-          <Text style={styles.cardTitle}>PLANNED</Text>
-          {view.beats.map((b) => (
-            <Text key={b.number} style={styles.cardText}>
-              <Text style={styles.cardLabel}>{b.number} </Text>
-              {b.text}
-            </Text>
-          ))}
-        </View>
-      )}
-      {view.onThePage && (
-        <View style={styles.firstBlock}>
-          <Text style={styles.cardTitle}>ON THE PAGE</Text>
-          <Text style={styles.cardText}>{view.onThePage}</Text>
-        </View>
-      )}
-      {view.movingHere.length > 0 && (
-        <View style={styles.firstBlock}>
-          <Text style={styles.cardTitle}>MOVING HERE</Text>
-          {view.movingHere.map((m) => (
-            <Text key={m} style={styles.cardText}>
-              {m}
-            </Text>
-          ))}
-        </View>
-      )}
-      {view.offerPlan && (
-        <View style={styles.firstBlock}>
-          <Text style={styles.cardMuted}>No plan for it yet.</Text>
-          <OutlineButton label="Plan this chapter" icon="map-outline" compact onPress={onPlan} style={styles.cardButton} />
-        </View>
-      )}
-      <Text style={[styles.cardTitle, styles.waysTitle]}>A WAY IN</Text>
-      <View style={styles.chips}>
-        {view.waysIn.map((w, i) => (
-          <Chip key={w.label} label={w.label} selected={way === i} onPress={() => setWay(way === i ? null : i)} />
-        ))}
+          {/* Beside "Plan this chapter" the chevron alone says it opens: the words would crowd a narrow phone. */}
+          {!view.offerPlan && <Text style={styles.firstBarMore}>{more}</Text>}
+          <Icon name="chevron-down" size={18} color={colors.gold} />
+        </Pressable>
+        {view.offerPlan && <OutlineButton label="Plan this chapter" icon="map-outline" compact onPress={onPlan} />}
       </View>
-      {way !== null && <Text style={styles.wayPrompt}>{view.waysIn[way].prompt}</Text>}
-      <Muted style={styles.firstFooter}>{view.footer}</Muted>
-    </ScrollView>
+    );
+  }
+  return (
+    <View style={styles.firstPage}>
+      <ScrollView contentContainerStyle={styles.firstPageBody} keyboardShouldPersistTaps="handled">
+        <Text style={styles.firstIntro}>{view.intro}</Text>
+        {view.before && (
+          <View style={styles.firstBlock}>
+            <Text style={styles.cardTitle}>{view.before.heading.toUpperCase()}</Text>
+            <Text style={styles.cardSub}>{view.before.ends}</Text>
+            <Text style={styles.cardText} numberOfLines={5}>
+              {view.before.text}
+            </Text>
+          </View>
+        )}
+        {view.purpose ? (
+          <View style={styles.firstBlock}>
+            <Text style={styles.cardTitle}>THIS CHAPTER IS FOR</Text>
+            <Text style={styles.cardText}>{view.purpose}</Text>
+          </View>
+        ) : null}
+        {view.beats.length > 0 && (
+          <View style={styles.firstBlock}>
+            <Text style={styles.cardTitle}>PLANNED</Text>
+            {view.beats.map((b) => (
+              <Text key={b.number} style={styles.cardText}>
+                <Text style={styles.cardLabel}>{b.number} </Text>
+                {b.text}
+              </Text>
+            ))}
+          </View>
+        )}
+        {view.onThePage && (
+          <View style={styles.firstBlock}>
+            <Text style={styles.cardTitle}>ON THE PAGE</Text>
+            <Text style={styles.cardText}>{view.onThePage}</Text>
+          </View>
+        )}
+        {view.movingHere.length > 0 && (
+          <View style={styles.firstBlock}>
+            <Text style={styles.cardTitle}>MOVING HERE</Text>
+            {view.movingHere.map((m) => (
+              <Text key={m} style={styles.cardText}>
+                {m}
+              </Text>
+            ))}
+          </View>
+        )}
+        {view.offerPlan && (
+          <View style={styles.firstBlock}>
+            <Text style={styles.cardMuted}>No plan for it yet.</Text>
+            <OutlineButton label="Plan this chapter" icon="map-outline" compact onPress={onPlan} style={styles.cardButton} />
+          </View>
+        )}
+        <Text style={[styles.cardTitle, styles.waysTitle]}>A WAY IN</Text>
+        <View style={styles.chips}>
+          {view.waysIn.map((w, i) => (
+            <Chip key={w.label} label={w.label} selected={way === i} onPress={() => setWay(way === i ? null : i)} />
+          ))}
+        </View>
+        {way !== null && <Text style={styles.wayPrompt}>{view.waysIn[way].prompt}</Text>}
+        <Muted style={styles.firstFooter}>{view.footer}</Muted>
+        </ScrollView>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: true }} onPress={() => setOpen(false)} style={styles.firstHide}>
+        <Text style={styles.firstBarMore}>Hide</Text>
+        <Icon name="chevron-up" size={18} color={colors.gold} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -527,7 +567,13 @@ tally: { alignItems: 'center', gap: 2, marginBottom: space.md },  tallyWords: { 
   cardMuted: { fontFamily: fonts.ui, fontSize: 13, lineHeight: 19, color: colors.muted },
   cardButton: { alignSelf: 'flex-start', marginTop: 4 },
   thread: { gap: 2 },
-  firstPage: { maxHeight: '55%', flexGrow: 0, marginHorizontal: space.md, marginBottom: space.sm, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  firstPage: { maxHeight: '45%', flexShrink: 1, marginHorizontal: space.md, marginBottom: space.sm, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  firstBar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, minHeight: 44, marginHorizontal: space.md, marginBottom: space.xs },
+  firstBarMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
+  firstBarText: { flexShrink: 1, fontFamily: fonts.bookItalic, fontSize: 14, lineHeight: 20, color: colors.muted },
+  firstBarShort: { flexShrink: 0 },
+  firstBarMore: { fontFamily: fonts.ui, fontSize: 13, color: colors.gold },
+  firstHide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44, borderTopWidth: 1, borderTopColor: colors.border },
   firstPageBody: { padding: space.md, gap: space.md },
   firstIntro: { fontFamily: fonts.bookItalic, fontSize: 15, lineHeight: 23, color: colors.muted },
   firstBlock: { gap: 4 },

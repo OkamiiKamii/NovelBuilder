@@ -267,7 +267,7 @@ export function firstPageView(n: MarginNotes, notesBeside: boolean): FirstPageVi
     movingHere: beside ? [] : n.threads.map((t) => (t.development === '' ? t.title : `${t.title}: ${t.development}`)),
     offerPlan: !planned,
     waysIn: firstPageWays,
-    footer: 'Write on the first line above; this page goes with your first word.',
+    footer: 'Start writing on the page; this note goes with your first word.',
   };
 }
 

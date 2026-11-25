@@ -67,6 +67,18 @@ export const lessonPhrases: readonly (readonly [string, string])[] = [
     'A system has two halves, switched at the top: In the story (its window, the climb, the face-off, the ledger, what the pages name) and The blueprint (its rules and sheets). A system just begun opens on its blueprint.',
     'A system is one page of short sections: Stats, Health & energy, Levels, Ranks, the system’s own groups (classes, skills and so on), Tables and Characters. Each has + Add; press a row to edit it in a pop-up; the Ranks line opens all the ranks. At the bottom, See it in your story opens the window, the climb, the face-off, the ledger and what the pages name.',
   ],
+  [
+    'Write on a page that looks like your printed book: each chapter opens on a raised initial and small capitals, and every scene break is an ornament.',
+    'Write on a page that looks like your printed book: the first chapter opens on a big first letter (or every chapter, or none: your choice), and every scene break is an ornament.',
+  ],
+  [
+    'Open any chapter: its first letter stands large in the book’s heading face, the first few words after it in small capitals, as a printed chapter begins.',
+    'Open your first chapter: its first letter stands large in the book’s heading face, as a printed book begins. Under Big first letter in the writing settings, choose First chapter only, Every chapter or Never.',
+  ],
+  [
+    'Chapter 4 begins “The bell had not rung in years”: the page shows a tall T and “he bell had not” in small capitals, and the *** before the second scene becomes a row of spaced stars.',
+    'Chapter 1 begins “The bell had not rung in years”: the page shows a tall T, the rest of the line as written, and the *** before the second scene becomes a row of spaced stars.',
+  ],
   ['In The blueprint, define attributes and resources, then levels or named stages.', 'Under Stats and Health & energy, add your numbers and pools, then Levels or named stages.'],
   ['Change the system in the tabs below (a stat renamed, a formula, a starting value) and the window changes at once.', 'Change the system on its page (a stat renamed, a formula, a starting value) and the window changes at once.'],
   ['Organize, Systems: In the story (or under the systems), for what is no one’s and who holds the rest.', 'Organize, Systems: See it in your story at the bottom of a system’s page, for what is no one’s and who holds the rest.'],

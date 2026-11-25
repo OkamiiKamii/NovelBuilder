@@ -20,7 +20,7 @@ import {
 
 import { SaveConflict } from '../../data/manuscriptService';
 import { DeviceSpeaker } from '../../data/speech';
-import { maxWidthOf, pageColours } from '../../domain/writingPrefs';
+import { maxWidthOf, pageColours, showsFirstLetter } from '../../domain/writingPrefs';
 import {
   ChapterEditor,
   type ChapterEditorHandle,
@@ -55,7 +55,9 @@ import { RhythmReport, rhythmOf } from '../../domain/text/rhythm';
 import { FirstPage, MarginCards, NextNoteSheet, NudgeChip, RhythmSheet, type SessionTally, TimeLapseSheet } from './DeskViews';
 import { dayBookOf, writingSessionOf } from '../../domain/desk/dayBook';
 import { type JsonMap, numOrNull, str } from '../../domain/json';
+import { isFirstChapter, StoryOrder } from '../../domain/model/storyOrder';
 import { type StoryNode } from '../../domain/outline';
+import { StoryNode as ModelNode } from '../../domain/records/storyNode';
 import { namesToFind } from '../../domain/characters/namedIn';
 import { blockTexts, docBlocks, measureDoc } from '../../domain/prose';
 import { ActionSheet, Sheet } from '../dialogs';
@@ -671,9 +673,25 @@ export function EditorPane({
   const delta = words.now - words.atOpen;
 
   // Focus mode's typewriter and "set like a book" go to the page whenever they change, and when it (re)starts.
+  // The big first letter goes where the book opens a chapter: on the chapter's page, or, when the chapter has no words
+  // of its own, on its first scene (the reader joins a chapter and its scenes into one). "First chapter only" then asks
+  // whether that chapter is the novel's first.
+  const firstLetter = useMemo(() => {
+    const model = nodes.map((n) => new ModelNode(n.raw));
+    const order = StoryOrder.of(model);
+    let chapterId: string | null = null;
+    if (node.kind === 'chapter') chapterId = node.id;
+    else if (node.kind === 'scene' && node.parentId !== null) {
+      const parent = nodes.find((n) => n.id === node.parentId);
+      const at = (id: string) => order.position.get(id) ?? Number.MAX_SAFE_INTEGER;
+      const firstScene = model.filter((n) => n.parentId === node.parentId && n.kind === 'scene').sort((a, b) => at(a.id) - at(b.id))[0];
+      if (parent?.kind === 'chapter' && parent.wordCount === 0 && firstScene?.id === node.id) chapterId = parent.id;
+    }
+    return chapterId !== null && showsFirstLetter(prefs.firstLetter, isFirstChapter(order, chapterId));
+  }, [prefs.firstLetter, nodes, node.id, node.kind, node.parentId]);
   useEffect(() => {
-    if (ready > 0) editor.current?.modes(focus && typewriterOn, prefs.setLikeABook);
-  }, [ready, focus, typewriterOn, prefs.setLikeABook]);
+    if (ready > 0) editor.current?.modes(focus && typewriterOn, prefs.setLikeABook, firstLetter);
+  }, [ready, focus, typewriterOn, prefs.setLikeABook, firstLetter]);
   // Leaving the chapter ends focus mode.
   // (A sprint keeps its focus mode across chapters.)
   useEffect(() => () => {

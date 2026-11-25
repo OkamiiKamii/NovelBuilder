@@ -45,14 +45,28 @@ export type WritingPrefs = {
   paragraphSpacing: number;
   width: WritingWidth;
   page: WritingPage;
-  /** A raised first letter and small capitals, and ornamental scene breaks. Display only. */
+  /** A big first letter (where `firstLetter` says), and ornamental scene breaks. Display only. */
   setLikeABook: boolean;
+  /** Which chapters open with the big letter (only shown when set like a book). */
+  firstLetter: FirstLetter;
 };
+
+export type FirstLetter = 'first' | 'every' | 'never';
+
+export const firstLetterChoices: readonly { value: FirstLetter; label: string }[] = [
+  { value: 'first', label: 'First chapter only' },
+  { value: 'every', label: 'Every chapter' },
+  { value: 'never', label: 'Never' },
+];
+
+export function showsFirstLetter(rule: FirstLetter, isFirstChapter: boolean): boolean {
+  return rule === 'every' || (rule === 'first' && isFirstChapter);
+}
 
 export function defaultWritingPrefs(form: DeviceForm): WritingPrefs {
   return form === 'phone'
-    ? { font: 'serif', fontSize: 17, lineHeight: 1.6, paragraphSpacing: 0.5, width: 'full', page: 'app', setLikeABook: true }
-    : { font: 'serif', fontSize: 18, lineHeight: 1.7, paragraphSpacing: 0.5, width: 'medium', page: 'app', setLikeABook: true };
+    ? { font: 'serif', fontSize: 17, lineHeight: 1.6, paragraphSpacing: 0.5, width: 'full', page: 'app', setLikeABook: true, firstLetter: 'first' }
+    : { font: 'serif', fontSize: 18, lineHeight: 1.7, paragraphSpacing: 0.5, width: 'medium', page: 'app', setLikeABook: true, firstLetter: 'first' };
 }
 
 /** The setting each kind of device keeps its preferences under (the Flutter app's keys). */
@@ -76,6 +90,7 @@ export function readWritingPrefs(json: unknown, form: DeviceForm): WritingPrefs 
     width: one(writingWidths, m['width'], base.width),
     page: one(writingPages, m['page'], base.page),
     setLikeABook: typeof m['bookSetting'] === 'boolean' ? m['bookSetting'] : base.setLikeABook,
+    firstLetter: firstLetterChoices.some((c) => c.value === m['firstLetter']) ? (m['firstLetter'] as FirstLetter) : base.firstLetter,
   };
 }
 
@@ -88,6 +103,7 @@ export function writingPrefsToJson(p: WritingPrefs): Record<string, unknown> {
     width: p.width,
     page: p.page,
     bookSetting: p.setLikeABook,
+    firstLetter: p.firstLetter,
   };
 }
 
