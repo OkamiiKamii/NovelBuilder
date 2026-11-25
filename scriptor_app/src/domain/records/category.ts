@@ -48,6 +48,20 @@ export const fieldTypeLabel: Readonly<Record<FieldType, string>> = {
   references: 'Links to several entries',
 };
 
+/** The same types in plain words ("Types & fields"). */
+export const fieldKindWords: Record<FieldType, string> = {
+  text: 'A few words',
+  longtext: 'A paragraph',
+  number: 'A number',
+  select: 'One choice',
+  multiselect: 'Several choices',
+  tags: 'A list',
+  toggle: 'Yes or no',
+  date: 'A date',
+  reference: 'A link to another entry',
+  references: 'Links to several entries',
+};
+
 /** Dart's `FieldType.isLink`. */
 export function isLinkType(type: FieldType | null): boolean {
   return type === 'reference' || type === 'references';
@@ -117,7 +131,21 @@ export const builtinCategoryKeys: readonly string[] = [
   'rule',
   'lore',
   'history',
+  'realm',
+  'culture',
+  'language',
+  'creature',
+  'deity',
+  'talent',
+  'job',
+  'title',
 ];
+
+/** Whether entries of this category are places (a location or a realm), for the map, journeys and the places lists.
+ * shortcut: by built-in key only, so an author's own type standing in for one is not a place, until the model can say it. */
+export function isPlaceKind(key: string): boolean {
+  return key === 'location' || key === 'realm';
+}
 
 /** The four types that were once two: each original key and the newer built-in that took half of it. */
 export const typePartners: ReadonlyMap<string, string> = new Map([
@@ -128,7 +156,21 @@ export const typePartners: ReadonlyMap<string, string> = new Map([
 ]);
 
 /** The built-ins added after the first six: kept out of view while the novel has a category of the same name. */
-const addedKeys: readonly string[] = ['species', 'artifact', 'skill', 'rule', 'history'];
+const addedKeys: readonly string[] = [
+  'species',
+  'artifact',
+  'skill',
+  'rule',
+  'history',
+  'realm',
+  'culture',
+  'language',
+  'creature',
+  'deity',
+  'talent',
+  'job',
+  'title',
+];
 
 // Orders of the first built-ins stay as they were stored; each newer one sits halfway to the next.
 const builtinOrder: Record<string, number> = {
@@ -143,6 +185,14 @@ const builtinOrder: Record<string, number> = {
   rule: 4.5,
   lore: 5,
   history: 5.5,
+  realm: 1.5,
+  culture: 2.6,
+  language: 2.7,
+  creature: 2.8,
+  deity: 2.9,
+  talent: 4.3,
+  job: 4.35,
+  title: 4.4,
 };
 
 const builtinNames: Record<string, readonly [string, string, string]> = {
@@ -157,7 +207,24 @@ const builtinNames: Record<string, readonly [string, string, string]> = {
   rule: ['Rules', 'Rule', '#6b7a2b'],
   lore: ['Lore', 'Lore', '#5c6370'],
   history: ['History', 'Historical event', '#8c2b5a'],
+  realm: ['Realms', 'Realm', '#2f8f83'],
+  culture: ['Cultures', 'Culture', '#b86a3c'],
+  language: ['Languages', 'Language', '#4a6fb5'],
+  creature: ['Creatures', 'Creature', '#7f3b2e'],
+  deity: ['Deities', 'Deity', '#c2a13a'],
+  talent: ['Talents', 'Talent', '#c25a8f'],
+  job: ['Jobs', 'Job', '#5a8a3a'],
+  title: ['Titles', 'Title', '#6a5acd'],
 };
+
+/** Other names that stand in for a newer built-in ("Classes" for jobs, "Gods" for deities): name, singular. */
+const standInAliases: Record<string, readonly [string, string]> = { job: ['Classes', 'Class'], deity: ['Gods', 'God'] };
+
+/** The built-in a name is another word for ("Classes" or "Class" → job, "Gods" → deity), or null. */
+export function builtinAliasOf(name: string): string | null {
+  for (const [key, [plural, singular]] of Object.entries(standInAliases)) if (sameName(name, plural) || sameName(name, singular)) return key;
+  return null;
+}
 
 /** What four built-ins were called when they held two kinds each: still shown by their new names. */
 export const mergedNames: Record<string, readonly [string, string]> = {
@@ -199,6 +266,43 @@ const suggestedFields: Record<string, readonly SuggestedField[]> = {
     ['Where', 'reference', { target: 'location' }],
     ['Consequences'],
   ],
+  job: [
+    ['What it does', 'longtext'],
+    ['Requirements', 'longtext'],
+    ['What it grants', 'longtext'],
+    ['Tiers', 'tags'],
+  ],
+  talent: [['What it does', 'longtext'], ['How it shows', 'longtext'], ['Limits', 'longtext']],
+  realm: [
+    ['What kind of place', 'text'],
+    ['Who rules it', 'reference', { target: 'faction' }],
+    ['How to get there', 'longtext'],
+    ['Notable features', 'longtext'],
+  ],
+  title: [
+    ["How it's earned", 'longtext'],
+    ['What it grants', 'longtext'],
+    ['Held by', 'references', { target: 'character' }],
+  ],
+  creature: [
+    ['Where it lives', 'reference', { target: 'location' }],
+    ['Danger', 'select', { options: ['Harmless', 'Wary', 'Dangerous', 'Deadly'] }],
+    ['Traits', 'tags'],
+    ['Abilities', 'longtext'],
+  ],
+  deity: [
+    ['Domain', 'text'],
+    ['Followers', 'reference', { target: 'faction' }],
+    ['Symbols', 'tags'],
+    ['What they want', 'longtext'],
+  ],
+  culture: [
+    ['Where', 'reference', { target: 'location' }],
+    ['Customs', 'longtext'],
+    ['Values', 'longtext'],
+    ['Language', 'reference', { target: 'language' }],
+  ],
+  language: [['Spoken by', 'references'], ['Script', 'text'], ['Sounds like', 'longtext'], ['Common words', 'longtext']],
 };
 
 const sameName = (a: string, b: string) => dartToLowerCase(dartTrim(a)) === dartToLowerCase(dartTrim(b));
@@ -279,8 +383,14 @@ export function standIn(key: string, categories: Iterable<Category>): Category |
   if (!addedKeys.includes(key)) return null;
   const [name, singular] = builtinNames[key];
   const list = [...categories].filter((c) => c.key !== key);
-  // By name first ("Species"), then by what one of them is called ("Species & Races", a Species), as a genre module's.
-  return list.find((c) => sameName(c.name, name)) ?? list.find((c) => sameName(c.singular, singular)) ?? null;
+  const alias = standInAliases[key];
+  // By name first ("Species"), then by what one of them is called ("Species & Races", a Species), as a genre module's;
+  // last by an alias ("Classes" for jobs).
+  return (
+    list.find((c) => sameName(c.name, name)) ??
+    list.find((c) => sameName(c.singular, singular)) ??
+    (alias === undefined ? null : (list.find((c) => sameName(c.name, alias[0]) || sameName(c.singular, alias[1])) ?? null))
+  );
 }
 
 /** A built-in shows its new name and singular when it still has the old merged ones (or is not stored); one the author

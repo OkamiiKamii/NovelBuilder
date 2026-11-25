@@ -45,28 +45,30 @@ import {
   whereItFigures,
   worldEntryPath,
 } from '../../domain/codex/screens/entryPage';
-import { entryThumb } from '../../domain/codex/screens/world';
+import { entryThumb, worldShelves } from '../../domain/codex/screens/world';
 import { newId } from '../../domain/ids';
 import { EntityRef } from '../../domain/model/entityRef';
 import type { CanonStatus } from '../../domain/records/canon';
-import { Category, type FieldType } from '../../domain/records/category';
+import { Category, type FieldType, fieldKindWords } from '../../domain/records/category';
 import type { Entry } from '../../domain/records/entry';
 import type { JsonMap } from '../../domain/json';
 import { lastNodeSetting } from '../write/WriteScreen';
-import { ConfirmDelete } from '../dialogs';
+import { ConfirmDelete, Sheet } from '../dialogs';
 import { Chip, GoldButton, Icon, IconButton, Muted, OutlineButton, Panel } from '../kit';
 import { useLibrary } from '../LibraryContext';
 import { colors, fonts, radius, sizeClassOf, space } from '../theme';
 import { useToast } from '../toast';
 import { StoryModel } from '../../domain/model/storyModel';
-import { skillKindKey, skillTieOf, tiedAbilityId } from '../../domain/systems/skillTies';
+import { skillTieOf, tiedAbilityId } from '../../domain/systems/skillTies';
 import { useSystems } from '../systems/useSystems';
 import { PageScroll } from '../pageScroll';
+import { AddDetailSheet } from './AddDetailSheet';
 import { NameForgeSheet } from './AidsSheets';
 import { ConnectionsPanel } from './ConnectionsPanel';
 import { ChooserField, DateField, SavedText } from './parts';
 import { FromSystemPanel, TieToSystemPanel } from './SkillTiePanel';
-import { tiedNameSave } from './skillTieWords';
+import { linkWords, tiedNameSave } from './skillTieWords';
+import { TypePicker } from './TypePicker';
 import { type OpenCast, useCast } from './useCast';
 
 /** The kinds page lives at /organize/kinds here (the Flutter app's /organize/world/kinds). */
@@ -85,6 +87,9 @@ export function WorldEntryScreen() {
   const [removing, setRemoving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [all, setAll] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [round, setRound] = useState(0); // a new detail remounts the own fields so they read it
 
   const sys = useSystems();
   const sysModel = useMemo(() => (sys ? StoryModel.fromSnapshot(sys.snapshot) : null), [sys?.snapshot]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -126,7 +131,6 @@ export function WorldEntryScreen() {
   const id = entry.id;
   const tied = tiedAbilityId(entry) !== null;
   const tie = sys && sysModel && tied ? skillTieOf(sysModel, id) : null;
-  const skillKind = entry.category === skillKindKey([...cast.model.categories.values()]);
 
   const openChapter = (nodeId: string) => {
     lib.saves.saveNow(`setting:${lastNodeSetting(open.novelId)}`, () => lib.settings.write(lastNodeSetting(open.novelId), nodeId));
@@ -199,16 +203,13 @@ export function WorldEntryScreen() {
               }}
             />
             <OutlineButton label={entryWords.forge} icon="auto-fix" compact tone="muted" onPress={() => setForging(true)} style={styles.start} />
-            <ChooserField
-              label={entryWords.category}
-              value={entry.category}
-              choices={head.categories}
-              helper={entryWords.categoryHelper}
-              onChoose={(key) => {
-                const change = entryEdits.category(entry, key);
-                if (change) open.now(change);
-              }}
-            />
+            <Pressable accessibilityRole="button" accessibilityLabel={`${linkWords.type(kind.name)}, ${linkWords.change}`} onPress={() => setTyping(true)} style={styles.typeRow}>
+              <Text style={[styles.text, styles.flex]} numberOfLines={2}>
+                {linkWords.type(kind.name)}
+              </Text>
+              <Text style={styles.change}>{linkWords.change}</Text>
+            </Pressable>
+            <Muted style={styles.helper}>{entryWords.categoryHelper}</Muted>
             <SavedText
               label={entryWords.summary}
               value={entry.summary}
@@ -221,7 +222,7 @@ export function WorldEntryScreen() {
         </Panel>
 
         {sys && sysModel && tie && <FromSystemPanel sys={sys} entry={entry} tie={tie} />}
-        {sys && sysModel && !tied && skillKind && <TieToSystemPanel sys={sys} model={sysModel} entry={entry} />}
+        {sys && sysModel && !tied && <TieToSystemPanel sys={sys} model={sysModel} entry={entry} />}
 
         <Panel style={styles.panel}>
           <SavedText
@@ -258,7 +259,7 @@ export function WorldEntryScreen() {
           {fields.archived && <ArchivedFields archived={fields.archived} />}
         </Panel>
 
-        <OwnFields open={open} entry={entry} kind={kind} />
+        <OwnFields key={round} open={open} entry={entry} kind={kind} onAdd={() => setAdding(true)} />
 
         <Panel style={styles.panel}>
           <Text style={styles.kicker}>{entryWords.tags.toUpperCase()}</Text>
@@ -340,6 +341,21 @@ export function WorldEntryScreen() {
           }}
         />
       )}
+      {typing && (
+        <Sheet visible title={linkWords.pickType} onClose={() => setTyping(false)}>
+          <TypePicker
+            kinds={worldShelves(cast).kinds}
+            counts={worldShelves(cast).counts}
+            value={entry.category}
+            onPick={(key) => {
+              setTyping(false);
+              const change = entryEdits.category(entry, key);
+              if (change) open.now(change);
+            }}
+          />
+        </Sheet>
+      )}
+      {adding && <AddDetailSheet open={open} entryId={id} onClose={() => setAdding(false)} onAdded={() => (setAdding(false), setRound(round + 1))} />}
       <ConfirmDelete
         visible={removing}
         title={removePicture.title}
@@ -495,7 +511,7 @@ function ArchivedFields({ archived }: { archived: { heading: string; fields: { n
 }
 
 /** "Fields just for this entry": rows edited here and saved as a whole (typing a moment later, the rest at once). */
-function OwnFields({ open, entry, kind }: { open: OpenCast; entry: Entry; kind: Category }) {
+function OwnFields({ open, entry, kind, onAdd }: { open: OpenCast; entry: Entry; kind: Category; onAdd: () => void }) {
   const [rows, setRows] = useState<JsonMap[]>(() => ownFieldRows(open.cast, entry, kind));
   useEffect(() => {
     setRows(ownFieldRows(open.cast, entry, kind));
@@ -524,7 +540,7 @@ function OwnFields({ open, entry, kind }: { open: OpenCast; entry: Entry; kind: 
               </View>
               <IconButton icon="close" label={r.removeTip} onPress={() => now(ownFieldRemoved(rows, i))} color={colors.muted} />
             </View>
-            <ChooserField label={ownFieldWords.type} value={r.type} choices={r.types} onChoose={(t) => now(ownFieldEdited(rows, i, { type: t }))} />
+            <ChooserField label={ownFieldWords.type} value={r.type} choices={r.types.map((t) => ({ value: t.value, label: fieldKindWords[t.value] ?? t.label }))} onChoose={(t) => now(ownFieldEdited(rows, i, { type: t }))} />
             {r.choices !== null && (
               <SavedText label={ownFieldWords.choices} value={r.choices} onSave={(v) => typed(ownFieldEdited(rows, i, { options: choicesTyped(v) }))} />
             )}
@@ -541,6 +557,7 @@ function OwnFields({ open, entry, kind }: { open: OpenCast; entry: Entry; kind: 
         );
       })}
       {note && <Muted>{note}</Muted>}
+      <OutlineButton label={`+ ${linkWords.addDetail}`} onPress={onAdd} style={styles.start} />
       <OutlineButton label={ownFieldWords.add} icon="plus" compact tone="muted" onPress={() => setRows(ownFieldAdded(rows, newId))} style={styles.start} />
     </Panel>
   );
@@ -638,6 +655,8 @@ const styles = StyleSheet.create({
   thumb: { alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   small: { fontSize: 12, maxWidth: 160, textAlign: 'center' },
   start: { alignSelf: 'flex-start' },
+  typeRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 48 },
+  change: { fontFamily: fonts.ui, fontSize: 15, fontWeight: '700', color: colors.gold, paddingVertical: space.sm },
   kicker: { fontFamily: fonts.ui, fontSize: 12, letterSpacing: 1.6, color: colors.gold },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },

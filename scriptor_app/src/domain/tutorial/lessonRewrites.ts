@@ -306,7 +306,7 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
   },
   kinds: {
     steps: {
-      0: ['Open World → Categories & fields.', 'Open Organize → World → Categories & fields.'],
+      0: ['Open World → Categories & fields.', 'Open Organize → World → Types & fields.'],
     },
   },
   progress: {

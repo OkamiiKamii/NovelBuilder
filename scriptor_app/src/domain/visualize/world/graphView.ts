@@ -260,7 +260,7 @@ export function graphPage(
     partial.push({
       key: 'excluded',
       text:
-        'Set, under World → Categories & fields, not to appear in the graph: ' +
+        'Set, under World → Types & fields, not to appear in the graph: ' +
         `${ex.map((x) => `${typeName(`entry:${x.category}`)} (${x.count})`).join(', ')}, ` +
         `${plural(ex.reduce((n, x) => n + x.count, 0), 'record')} in all.`,
       undo: [],
@@ -271,7 +271,7 @@ export function graphPage(
     partial.push({
       key: 'undrawn',
       text:
-        'Link fields set, under World → Categories & fields, not to be drawn: ' +
+        'Link fields set, under World → Types & fields, not to be drawn: ' +
         `${un.map((x) => `${typeName(`entry:${x.category}`)}: ${x.field} (${x.count})`).join(', ')}, ` +
         `${plural(un.reduce((n, x) => n + x.count, 0), 'connection')} in all.`,
       undo: [],

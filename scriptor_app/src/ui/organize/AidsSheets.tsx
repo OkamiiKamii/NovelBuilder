@@ -6,6 +6,7 @@
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, type ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 
+import { isPlaceKind } from '../../domain/records/category';
 import type { CharacterProfile } from '../../domain/characters/characterRecords';
 import { FaceSketchState, faceWords } from '../../domain/characters/aids/faceSketch';
 import { InterviewTalk, interviewWords, saveInterviewAnswer } from '../../domain/characters/aids/interview';
@@ -284,7 +285,7 @@ export function NameForgeSheet({ open, place = false, onPick, onClose }: { open:
     () =>
       new NameForgeState({
         people: open.cast.characters().map((e) => e.name),
-        places: open.cast.entries.filter((e) => e.category === 'location').map((e) => e.name),
+        places: open.cast.entries.filter((e) => isPlaceKind(e.category)).map((e) => e.name),
         place,
         nowMs: Date.now(),
       }),

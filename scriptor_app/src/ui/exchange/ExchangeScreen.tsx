@@ -78,7 +78,7 @@ export function ExchangeScreen() {
   };
   const shareTemplate = () => {
     const sources = templateSources(lib, novelId);
-    if (sources.length === 0) toast('There is nothing to share yet: save a template in Categories & fields, or open a novel.');
+    if (sources.length === 0) toast('There is nothing to share yet: save a template in Types & fields, or open a novel.');
     else setSheet({ sheet: 'share', sources });
   };
   const importTemplate = async () => {

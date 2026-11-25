@@ -192,17 +192,25 @@ describe('defining a kind of record', () => {
 });
 
 describe('categories and fields', () => {
-  test('starts with the eleven built-in categories, partners together, and their default fields, storing nothing', () => {
+  test('starts with the nineteen built-in categories, partners together, and their default fields, storing nothing', () => {
     const w = new Codex();
     expect(w.read.categories().map((c) => c.name)).toEqual([
       'Characters',
       'Locations',
+      'Realms',
       'Factions',
       'Species',
+      'Cultures',
+      'Languages',
+      'Creatures',
+      'Deities',
       'Items',
       'Artifacts',
       'Powers',
       'Skills',
+      'Talents',
+      'Jobs',
+      'Titles',
       'Rules',
       'Lore',
       'History',

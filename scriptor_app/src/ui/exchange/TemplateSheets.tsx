@@ -229,7 +229,7 @@ export function ImportTemplateSheet({
   const needsNovel = t.kind !== 'categories';
   const where =
     t.kind === 'categories'
-      ? 'It is added to your templates, to use in any novel from Categories & fields.'
+      ? 'It is added to your templates, to use in any novel from Types & fields.'
       : t.kind === 'profileLayout'
         ? novel === null
           ? 'A profile layout goes into a novel: open one first.'
@@ -245,7 +245,7 @@ export function ImportTemplateSheet({
       switch (t.kind) {
         case 'categories':
           templates.saveShared({ name: t.name, description: t.description, categories: maps(t.content['categories']), shared: lineage });
-          onDone(`Added “${t.name}” to your templates. Use it from Categories & fields, or when you start a novel.`);
+          onDone(`Added “${t.name}” to your templates. Use it from Types & fields, or when you start a novel.`);
           return;
         case 'profileLayout':
           lib.novels.writeRows(novelId!, [

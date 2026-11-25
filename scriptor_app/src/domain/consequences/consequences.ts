@@ -15,6 +15,7 @@ import { StoryNode } from '../records/storyNode';
 import { SystemBlueprint, isSystemOn } from '../records/system';
 import { stableSorted } from '../reader/stableSort';
 import { dartTrim } from '../text/dartString';
+import { isPlaceKind } from '../records/category';
 
 /** What the author is thinking of changing: a chapter or scene, an event, or a development of a plot thread. */
 export type Subject =
@@ -707,8 +708,8 @@ export function analyze(
   const distinct = (pick: (c: Consequence) => string | null) => new Set(all.flatMap((c) => (pick(c) === null ? [] : [pick(c)!]))).size;
   const summary = [
     { label: 'Characters', count: inCategory((c) => c === 'character') },
-    { label: 'Locations', count: inCategory((c) => c === 'location') },
-    { label: 'Lore Entries', count: inCategory((c) => c !== 'character' && c !== 'location') },
+    { label: 'Locations', count: inCategory((c) => isPlaceKind(c)) },
+    { label: 'Lore Entries', count: inCategory((c) => c !== 'character' && !isPlaceKind(c)) },
     { label: 'Plot Threads', count: distinct((c) => c.threadId) },
     { label: 'Chapters', count: new Set(all.flatMap((c) => (c.nodeId !== null && !inAnchor.has(c.nodeId) ? [c.nodeId] : []))).size },
     { label: 'Relationships', count: distinct((c) => c.relationId) },

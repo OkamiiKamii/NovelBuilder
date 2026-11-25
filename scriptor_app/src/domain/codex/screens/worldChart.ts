@@ -35,7 +35,7 @@
 import { formatNumber, plural } from '../../desk/format';
 import { dartSort } from '../../manuscript/dartSort';
 import type { StoryModel } from '../../model/storyModel';
-import type { Category } from '../../records/category';
+import { type Category, isPlaceKind } from '../../records/category';
 import type { Entry } from '../../records/entry';
 import { dartToLowerCase } from '../../text/dartString';
 import { dartToUpperCase } from '../../exchange/dartUpperCase';
@@ -76,7 +76,7 @@ export function worldChartOf(model: StoryModel, chapters: ReadonlyMap<string, Re
     if (up === undefined) islands.push(p);
     else up.children.push(p);
   });
-  const worldly = (e: Entry | undefined) => e !== undefined && e.category !== 'character' && e.category !== 'location';
+  const worldly = (e: Entry | undefined) => e !== undefined && e.category !== 'character' && !isPlaceKind(e.category);
   const tiedTo = new Map<string, string>();
   for (const l of model.links) {
     if (!l.isEntryLink) continue;

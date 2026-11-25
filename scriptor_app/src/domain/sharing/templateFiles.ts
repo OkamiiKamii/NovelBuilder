@@ -23,7 +23,7 @@ export const templateFormatVersion = 1;
 export type TemplateKind = 'categories' | 'profileLayout' | 'system';
 export const templateKinds: readonly TemplateKind[] = ['categories', 'profileLayout', 'system'];
 export const templateKindLabel: Readonly<Record<TemplateKind, string>> = {
-  categories: 'Categories & fields',
+  categories: 'Types & fields',
   profileLayout: 'Profile layout',
   system: 'Progression system',
 };

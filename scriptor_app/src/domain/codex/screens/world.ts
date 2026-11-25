@@ -4,7 +4,7 @@
 // widgets/encyclopedia.dart and widgets/entry_bits.dart: what is shown, in what order, in what words, at what sizes.
 //
 // The page (top to bottom): "New entry" (a menu of every kind not archived, by `singular`; a press makes the entry in
-// that kind and opens its page: `newEntryWith`), "Categories & fields" (to /organize/world/kinds); Found in your pages
+// that kind and opens its page: `newEntryWith`), "Types & fields" (to /organize/world/kinds); Found in your pages
 // (foundInPages.ts); with no entries, the charter (worldCharter.ts); else the volumes, then (with no volume chosen) the
 // chart (worldChart.ts), the search ("Search names, tags, fields", with "Clear search") and the tag chooser ("Tag":
 // "All tags" and each tag; only with tags), the count line (`countLine`), and the encyclopedia, or, with nothing
@@ -78,6 +78,61 @@ export function worldShelves(cast: CastData): WorldShelves {
   return { kinds, all, tags, counts };
 }
 
+/** One plain line for each built-in type, for the picker. */
+export const typeExamples: Readonly<Record<string, string>> = {
+  location: 'A place: a town, a forest, a room',
+  faction: 'A group: a guild, a family, an army',
+  species: 'A kind of people or beings',
+  item: 'A thing someone carries or uses',
+  artifact: 'A special object with a story',
+  power: 'A magic or a way the world works',
+  skill: 'Something a person can learn to do',
+  rule: 'A law of the world or its people',
+  lore: 'Legends, customs and old stories',
+  history: 'Something that happened in the past',
+  realm: 'A world, plane or kingdom',
+  culture: 'A way of life shared by a people',
+  language: 'A tongue that people speak',
+  creature: 'A beast or monster',
+  deity: 'A god, spirit or higher being',
+  talent: 'A gift someone is born with',
+  job: 'A role or class someone takes on',
+  title: 'A rank or name someone holds',
+};
+
+/** A type's line in the picker: its example, or its own singular for a type the author made. */
+export const typeExample = (c: Category): string => typeExamples[c.key] ?? c.singular;
+
+/** The filter row over the entries: "All", then only the types that hold an entry, in type order. */
+export function filterChips(shelves: WorldShelves): { key: string | null; label: string; count: number; color: string | null }[] {
+  return [
+    { key: null, label: 'All', count: shelves.all.length, color: null },
+    ...shelves.kinds
+      .filter((k) => (shelves.counts.get(k.key) ?? 0) > 0)
+      .map((k) => ({ key: k.key, label: k.name, count: shelves.counts.get(k.key) ?? 0, color: kindColor(k) })),
+  ];
+}
+
+/** The type picker for a new entry: types with entries first (`used`), then the rest (`more`) with a line each. Not
+ * characters, not archived, none twice; a query keeps those whose name, singular or line contains it. */
+export function typeChoices(
+  categories: readonly Category[],
+  counts: ReadonlyMap<string, number>,
+  query = '',
+): { used: Category[]; more: Category[] } {
+  const q = dartTrim(query).toLowerCase();
+  const seen = new Set<string>();
+  const used: Category[] = [];
+  const more: Category[] = [];
+  for (const c of categories) {
+    if (c.key === 'character' || c.archived || seen.has(c.key)) continue;
+    seen.add(c.key);
+    if (q.length > 0 && ![c.name, c.singular, typeExample(c)].some((t) => t.toLowerCase().includes(q))) continue;
+    ((counts.get(c.key) ?? 0) > 0 ? used : more).push(c);
+  }
+  return { used, more };
+}
+
 /** What is shown of `all` (in name order already: what matches keeps it) for the volume chosen, the tag chosen and the
  * search. */
 export function worldVisible(all: readonly Entry[], filter: { category: string | null; tag: string | null; query: string }): Entry[] {
@@ -124,7 +179,7 @@ export const worldWords = {
   title: 'Organize',
   noNovel: { title: 'No novel open', message: 'The world belongs to a novel. Open one from the Library.', action: 'Go to Library' },
   newEntry: 'New entry',
-  kinds: 'Categories & fields',
+  kinds: 'Types & fields',
   kindsPath: '/organize/world/kinds',
   search: 'Search names, tags, fields',
   clearSearch: 'Clear search',

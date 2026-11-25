@@ -1,5 +1,5 @@
 // A full page of Plan (the scene board, a chapter's plan): a back arrow, a title and the novel's name, and the page
-// scrolling under them, in the System Monolith frame of the other full pages (Categories & fields, a system).
+// scrolling under them, in the System Monolith frame of the other full pages (Types & fields, a system).
 
 import { useRouter } from 'expo-router';
 import type { ReactNode } from 'react';

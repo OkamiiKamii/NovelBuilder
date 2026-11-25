@@ -13,6 +13,7 @@
 // wide when picked, else outlineVariant at 50% (empty), gold (crowded), the accent at 30%. '#' only when it has names.
 // A free letter: a square of 32, radius 8, a gold border at 60%, the letter (14, bold).
 
+import { isPlaceKind } from '../../records/category';
 import { type CastData } from '../castData';
 import { type CharacterChanges } from '../characterChanges';
 import { type BoardName, type LookAlike, byLetter, crowded, freeLetters, lookAlikes } from '../nameBoard';
@@ -38,7 +39,7 @@ export function boardNames(cast: CastData): BoardName[] {
 
 /** A name's dot: a character's own colour, a place's green, anything else the theme's outline (null). */
 export function kindColour(n: BoardName): string | null {
-  return n.kind === 'character' ? castTone(n.id) : n.kind === 'location' ? '#3F7D4E' : null;
+  return n.kind === 'character' ? castTone(n.id) : isPlaceKind(n.kind) ? '#3F7D4E' : null;
 }
 
 /** How many letters across, for the board's width. */
@@ -148,7 +149,7 @@ export function forgeFor(cast: CastData): { people: string[]; places: string[] }
   const names = boardNames(cast);
   return {
     people: names.filter((n) => n.kind === 'character').map((n) => n.name),
-    places: names.filter((n) => n.kind === 'location').map((n) => n.name),
+    places: names.filter((n) => isPlaceKind(n.kind)).map((n) => n.name),
   };
 }
 

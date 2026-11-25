@@ -20,7 +20,7 @@ import { type JsonMap, str } from '../../json';
 import { dartSort } from '../../manuscript/dartSort';
 import { stableSorted } from '../../reader/stableSort';
 import { type CanonStatus, canonStatuses } from '../../records/canon';
-import { Category, type FieldDef, type FieldType, fieldTypeLabel, fieldTypeOf, fieldTypes } from '../../records/category';
+import { Category, type FieldDef, type FieldType, fieldTypeLabel, fieldTypeOf, fieldTypes, isPlaceKind } from '../../records/category';
 import { type Entry, viewFields } from '../../records/entry';
 import { strings } from '../../records/jsonRecord';
 import { dartToLowerCase, dartTrim } from '../../text/dartString';
@@ -100,7 +100,7 @@ export function entryHead(cast: CastData, entry: Entry, kind: Category) {
     categories: kinds.map((k) => ({ value: k.key, label: k.name })),
     forge: {
       people: cast.entries.filter((e) => e.category === 'character').map((e) => e.name),
-      places: cast.entries.filter((e) => e.category === 'location').map((e) => e.name),
+      places: cast.entries.filter((e) => isPlaceKind(e.category)).map((e) => e.name),
       place: entry.category !== 'character',
     },
   };
@@ -147,7 +147,7 @@ export const entryWords = {
   nameLabel: 'Name',
   forge: 'Forge a name',
   category: 'Category',
-  categoryHelper: 'Moving it keeps every value: one the new category cannot place stays on the entry.',
+  categoryHelper: 'Changing its type keeps every value: one the new type has no place for stays on the entry.',
   summary: 'Short summary',
   summaryHint: 'One or two lines you can take in at a glance.',
   own: 'Fields just for this entry',
@@ -249,7 +249,7 @@ export function ownFieldRow(row: JsonMap) {
     types: fieldTypes.map((t) => ({ value: t, label: fieldTypeLabel[t] })),
     removeTip: `Remove the field ${str(row['key'], 'without a name')}`,
     choices: row['type'] === 'select' || row['type'] === 'multiselect' ? strings(row['options']).join(', ') : null,
-    valueLabel: name.length === 0 ? 'Value' : `${name}: value`,
+    valueLabel: name.length === 0 ? 'Value' : name,
     value: str(row['value']),
     options: strings(row['options']),
   };
@@ -276,6 +276,32 @@ export function ownFieldRemoved(rows: readonly JsonMap[], i: number): JsonMap[] 
 /** The rows with a new, empty one at the end ("Add a field"). */
 export function ownFieldAdded(rows: readonly JsonMap[], newId: () => string): JsonMap[] {
   return [...rows, { id: newId(), key: '', value: '', type: 'text' }];
+}
+
+/** "Add a detail": the kinds of detail offered, in plain words, and the field type each stores as. */
+export const detailKinds: readonly { id: string; label: string; type: FieldType }[] = [
+  { id: 'words', label: 'A few words', type: 'text' },
+  { id: 'paragraph', label: 'A paragraph', type: 'longtext' },
+  { id: 'number', label: 'A number', type: 'number' },
+  { id: 'list', label: 'A list', type: 'tags' },
+  { id: 'yesno', label: 'Yes or no', type: 'toggle' },
+  { id: 'link', label: 'A link to another entry', type: 'reference' },
+  { id: 'rank', label: 'A rank', type: 'select' },
+];
+
+/** One named detail of a chosen kind added to the entry's own fields, after the ones it has. A blank name (or an
+ * unknown kind) changes nothing. */
+export function addDetail(entryId: string, name: string, kindId: string, createId?: () => string) {
+  return (c: CodexChanges) => {
+    const kind = detailKinds.find((k) => k.id === kindId);
+    const key = dartTrim(name);
+    if (kind === undefined || key.length === 0) return;
+    const entry = c.owned(entryId);
+    const rows = viewFields(entry, c.category(entry.category)).own.map((f) => ({ ...f.raw }));
+    const row: JsonMap = { id: createId?.() ?? c.newId(), key, value: '', type: kind.type };
+    if (kind.type === 'select') row['options'] = ['Common', 'Uncommon', 'Rare', 'Legendary'];
+    c.setOwnFields(entryId, [...rows, row]);
+  };
 }
 
 /** Said under the rows while one has neither a name nor a value. */

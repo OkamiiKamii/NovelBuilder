@@ -5,7 +5,7 @@ import { NovelSnapshot } from '../../src/domain/snapshot/novelSnapshot';
 import { tiedAbilityId, untiedSkills } from '../../src/domain/systems/skillTies';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
 import { allSystemPresets } from '../../src/domain/systems/systemPresets';
-import { manySystems, skillChoiceLabel, tiedNameSave, tieWords, undoTie } from '../../src/ui/organize/skillTieWords';
+import { linkWords, manySystems, skillChoiceLabel, tiedNameSave, tieChooserLabel, tieWords, undoTie } from '../../src/ui/organize/skillTieWords';
 import { readJson, samplePath } from '../fixtures';
 
 test('a skill choice names its group, and its system only when there are several', () => {
@@ -56,4 +56,11 @@ describe('names and undo', () => {
     expect(tiedAbilityId(entry())).toBeNull();
     expect(StoryModel.fromSnapshot(c.snapshot).abilities.get(`${s.id}/dash`)!.item.name).toBe('Dash');
   });
+});
+
+test('the tie chooser names its one group, or a system item for a mix', () => {
+  const a = (system: string, group: string) => ({ system: { id: system, name: system }, group }) as never;
+  expect(tieChooserLabel([a('S', 'Jobs'), a('S', 'Jobs')])).toBe('Tie to S Jobs');
+  expect(tieChooserLabel([a('S', 'Jobs'), a('S', 'Titles')])).toBe(linkWords.tieToAny);
+  expect(tieChooserLabel([])).toBe(linkWords.tieToAny);
 });

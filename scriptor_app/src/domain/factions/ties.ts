@@ -3,6 +3,7 @@
 // records, each with when it holds. Nothing is assumed to last: a tie with no time given is said to have none, and
 // one that has ended is history, not the present. A port of flutter_app/lib/shared/domain/factions/ties.dart.
 
+import { isPlaceKind } from '../records/category';
 import { localeCompare } from '../collation';
 import { numOrNull } from '../json';
 import { compareNum } from '../manuscript/dartSort';
@@ -58,7 +59,7 @@ export class Tie {
 
 function isFactionEnd(model: StoryModel, id: string): boolean {
   const category = model.entries.get(id)?.category;
-  return category !== undefined && category !== 'character' && category !== 'location';
+  return category !== undefined && category !== 'character' && !isPlaceKind(category);
 }
 
 /** The factions: every codex entry of the Faction category, and any other record (never a character or a place) the

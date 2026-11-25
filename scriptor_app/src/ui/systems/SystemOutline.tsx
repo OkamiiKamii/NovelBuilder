@@ -4,7 +4,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { OutlineRow, OutlineSection } from '../../domain/systems/screens/outline';
-import { Icon, IconButton, type IconName } from '../kit';
+import { Icon, type IconName } from '../kit';
 import { colors, fonts, space } from '../theme';
 
 /** The story views at the foot of the page. */
@@ -20,11 +20,17 @@ export const storyViews: readonly { key: string; title: string; note: string; ic
 const ownsGroup = (key: string) => key.startsWith('group:') && key !== 'group:other';
 
 function Line({ row, onPress }: { row: OutlineRow; onPress: () => void }) {
-  const label = [row.title, row.value, row.detail, row.warning].filter((x) => x).join('. ');
+  const label = [row.title, row.inWorld ? 'In World' : null, row.value, row.detail, row.warning].filter((x) => x).join('. ');
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => [styles.line, pressed && { backgroundColor: colors.elevated }]}>
       <View style={styles.flex}>
         <Text style={styles.title}>{row.title}</Text>
+        {row.inWorld ? (
+          <View style={styles.warning}>
+            <Icon name="book-open-variant" size={13} color={colors.sky} />
+            <Text style={styles.inWorld}>In World</Text>
+          </View>
+        ) : null}
         {row.detail ? <Text style={styles.detail}>{row.detail}</Text> : null}
         {row.warning ? (
           <View style={styles.warning}>
@@ -63,12 +69,24 @@ export function OutlineSections({
                 {s.title}
                 {s.oneAtATime ? <Text style={styles.quiet}>{' · one at a time'}</Text> : null}
               </Text>
-              {ownsGroup(s.key) && <IconButton icon="pencil-outline" label={`Edit ${s.title}`} onPress={() => onEditGroup(s)} color={colors.muted} size={20} />}
               <Pressable accessibilityRole="button" accessibilityLabel={s.addLabel} onPress={() => onAdd(s)} style={styles.add}>
                 <Icon name="plus" size={16} color={colors.gold} />
                 <Text style={styles.addText}>Add</Text>
               </Pressable>
             </View>
+            {ownsGroup(s.key) && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${s.worldTypeName ? `In World: ${s.worldTypeName}` : 'Not linked to World'}. Edit ${s.title}`}
+                onPress={() => onEditGroup(s)}
+                style={styles.worldLink}
+              >
+                <Text style={styles.worldText} numberOfLines={1}>
+                  {s.worldTypeName ? `In World: ${s.worldTypeName}` : 'Not linked to World'}
+                </Text>
+                <Icon name="pencil-outline" size={14} color={colors.muted} />
+              </Pressable>
+            )}
             {s.strip ? (
               // The ranks, as one line: tapping it opens them all in one sheet.
               <Pressable
@@ -135,6 +153,9 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, paddingVertical: space.sm, paddingLeft: space.lg, paddingRight: 14, borderTopWidth: 1, borderTopColor: colors.border },
   title: { fontFamily: fonts.ui, fontSize: 16, fontWeight: '500', color: colors.text },
   detail: { fontFamily: fonts.ui, fontSize: 13, lineHeight: 18, color: colors.muted },
+  worldLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 44, paddingLeft: space.lg, paddingRight: space.md },
+  worldText: { flexShrink: 1, fontFamily: fonts.ui, fontSize: 13, color: colors.muted },
+  inWorld: { fontFamily: fonts.ui, fontSize: 12, color: colors.sky },
   warning: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   warningText: { flexShrink: 1, fontFamily: fonts.ui, fontSize: 13, color: colors.gold },
   value: { fontFamily: fonts.numbers, fontSize: 14, color: colors.text, flexShrink: 0, maxWidth: '40%', textAlign: 'right' },

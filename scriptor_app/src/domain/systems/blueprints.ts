@@ -93,7 +93,7 @@ export function tidyBlueprint(given: JsonMap, createId: () => string = newId): J
   for (const raw of list(input['groups'])) {
     const g = mapOrNull(raw);
     if (g === null) continue;
-    groups.push({ id: or(text(g['id']), createId()), name: or(dartTrim(text(g['name'])), 'Unnamed group'), single: g['single'] === true });
+    groups.push({ id: or(text(g['id']), createId()), name: or(dartTrim(text(g['name'])), 'Unnamed group'), single: g['single'] === true, ...(text(g['worldType']).length > 0 ? { worldType: g['worldType'] } : {}) });
   }
   const groupIds = new Set(groups.map((g) => g['id']));
   const rawItems: JsonMap[] = [];

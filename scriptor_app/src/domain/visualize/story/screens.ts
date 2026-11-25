@@ -475,7 +475,7 @@ export const abilityWords = {
   empty: {
     title: 'No abilities yet',
     message:
-      'They come from your system blueprints (Organize → Systems) and from any kind of record you set to show here (World → Categories & fields → In the ability tree).',
+      'They come from your system blueprints (Organize → Systems) and from any kind of record you set to show here (World → Types & fields → In the ability tree).',
     action: 'Open Systems',
   },
   showAll: 'Show every path again',

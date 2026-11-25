@@ -1,5 +1,5 @@
 // Visualize › Records by kind (FEATURES.md #287): one kind of record (the author's own kinds and the built-in ones) as a
-// table (shared as CSV), or drawn the ways its category is set up for under Categories & fields: on the story's
+// table (shared as CSV), or drawn the ways its category is set up for under Types & fields: on the story's
 // timeline, on a map, on a ladder of ranks, or by who holds each one (and, for a selected record, recording who holds it
 // next). A way it is not set up for says what is missing and shows the table. A port of
 // flutter_app/lib/features/kinds/kinds_view_page.dart; the logic is src/domain/visualize/kinds.ts and

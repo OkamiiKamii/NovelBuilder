@@ -26,14 +26,14 @@ function setup() {
 }
 
 describe('loggable', () => {
-  test('a skill of an On system is; an item of a one-at-a-time group is not; an Off system is not', () => {
+  test('any item of an On system is, one-at-a-time groups too; an Off system is not', () => {
     const { c, sys } = setup();
     const item = (id: string) => system(c, sys.id).items.find((i) => i.id === id)!;
     expect(loggable(system(c, sys.id), item('dash'))).toBe(true);
     c.updateSystem(sys.id, (cur) => ({
       groups: maps(cur.raw['groups']).map((g) => (g['name'] === 'Skills' ? { ...g, single: true } : g)),
     }));
-    expect(loggable(system(c, sys.id), item('dash'))).toBe(false);
+    expect(loggable(system(c, sys.id), item('dash'))).toBe(true);
     c.updateSystem(sys.id, (cur) => ({
       groups: maps(cur.raw['groups']).map((g) => (g['name'] === 'Skills' ? { ...g, single: false } : g)),
     }));

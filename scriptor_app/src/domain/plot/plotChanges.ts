@@ -2,6 +2,7 @@
 // set by the author; no beat, role or chapter is made up for one. A port of
 // flutter_app/lib/shared/domain/plot/plot_changes.dart.
 
+import { isPlaceKind } from '../records/category';
 import { ChangeRefused, RecordChanges } from '../codex/codexChanges';
 import { type JsonMap, listOf, str } from '../json';
 import { maps, strings } from '../records/jsonRecord';
@@ -116,7 +117,7 @@ export class PlotChanges extends RecordChanges {
     return [...wanted].filter((id) => {
       const r = this.row(collection, id);
       if (r === null) return false;
-      return only === undefined || (only === 'document' ? r['kind'] === 'chapter' || r['kind'] === 'scene' : r['category'] === only);
+      return only === undefined || (only === 'document' ? r['kind'] === 'chapter' || r['kind'] === 'scene' : (only === 'location' ? isPlaceKind(r['category'] as string) : r['category'] === only));
     });
   }
 

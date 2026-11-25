@@ -2,6 +2,7 @@
 // timeline worked out from them. Nothing here is stored. A port of TimelineData in
 // flutter_app/lib/features/timeline/timeline_providers.dart.
 
+import { isPlaceKind } from '../../records/category';
 import type { CastData } from '../../characters/castData';
 import { localeCompare } from '../../collation';
 import { str } from '../../json';
@@ -88,7 +89,7 @@ export class TimelineData {
   }
 
   get places(): Entry[] {
-    return this.once('places', () => this.entriesOf('location'));
+    return this.once('places', () => stableSorted(this.cast.entries.filter((e) => isPlaceKind(e.category)), (a, b) => localeCompare(a.name, b.name)));
   }
 
   get threads(): PlotThread[] {

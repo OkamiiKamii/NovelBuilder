@@ -17,6 +17,7 @@ import {
   cellStateLabel,
   evidenceWords,
 } from '../../domain/characters/appearances';
+import { isPlaceKind } from '../../domain/records/category';
 import { characterPath } from '../../domain/characters/screens/create';
 import { localeCompare } from '../../domain/collation';
 import { EntityRef } from '../../domain/model/entityRef';
@@ -88,7 +89,7 @@ function AppearancesBody({ list }: { list: boolean }) {
   const documents = model.order.chapters;
   const threads = stableSorted(model.threads.values(), (a, b) => localeCompare(a.title, b.title));
   const places = stableSorted(
-    [...model.entries.values()].filter((e) => e.category === 'location'),
+    [...model.entries.values()].filter((e) => isPlaceKind(e.category)),
     (a, b) => localeCompare(a.name, b.name),
   );
   const matrix: AppearanceMatrix = appearanceMatrix(model, {

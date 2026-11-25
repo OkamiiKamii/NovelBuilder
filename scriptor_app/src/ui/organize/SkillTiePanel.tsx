@@ -1,6 +1,7 @@
-// The two World entry panels of the skill tie: "From <system>" on a tied entry (what the system says about the skill,
-// who holds it, Open in the system, Untie) and "Tie to a system skill" on an untied Skill entry (tie it to an existing
-// skill, or Log in The Job). The logic is src/domain/systems/skillTies.ts; the changes are systemChanges.ts.
+// The two World entry panels of a system link, for an entry of any type: "From <system>" on a linked entry (what the
+// system says about it, who holds it, Open in the system, Untie) and "Link to a system" on an unlinked one (tie it to an
+// existing item of its type, or add it to a linked group). The logic is src/domain/systems/skillTies.ts; the changes are
+// systemChanges.ts.
 
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -10,7 +11,7 @@ import { characterPath } from '../../domain/characters/screens/create';
 import { abilityId } from '../../domain/model/entityRef';
 import type { StoryModel } from '../../domain/model/storyModel';
 import type { Entry } from '../../domain/records/entry';
-import { type SkillTie, jobSystems, untiedSkills } from '../../domain/systems/skillTies';
+import { type SkillTie, groupsForType, untiedItems } from '../../domain/systems/skillTies';
 import { systemsPath } from '../../domain/systems/screens/systemsPage';
 import { ActionSheet, ConfirmDelete } from '../dialogs';
 import { GoldButton, Muted, OutlineButton, Panel } from '../kit';
@@ -18,9 +19,9 @@ import { colors, fonts, space } from '../theme';
 import { useToast } from '../toast';
 import type { OpenSystems } from '../systems/useSystems';
 import { ChooserField } from './parts';
-import { manySystems, skillChoiceLabel, tieWords, undoTie } from './skillTieWords';
+import { linkWords, manySystems, skillChoiceLabel, tieChooserLabel, tieWords, undoTie } from './skillTieWords';
 
-/** "From <system>": the system's side of a tied skill. */
+/** "From <system>": the system's side of a linked entry. */
 export function FromSystemPanel({ sys, entry, tie }: { sys: OpenSystems; entry: Entry; tie: SkillTie }) {
   const router = useRouter();
   const toast = useToast();
@@ -28,10 +29,11 @@ export function FromSystemPanel({ sys, entry, tie }: { sys: OpenSystems; entry: 
   return (
     <Panel style={styles.panel}>
       <Text style={styles.kicker}>{tieWords.from(tie.system.name).toUpperCase()}</Text>
+      {tie.oneAtATime && <Muted>{linkWords.oneAtATime(tie.groupName)}</Muted>}
       {tie.rank !== null && <Text style={styles.text}>{`Rank ${tie.rank}`}</Text>}
       {tie.boosts.map((b, i) => (
         <Text key={`b${i}`} style={styles.text}>
-          {b}
+          {linkWords.grants(b)}
         </Text>
       ))}
       {tie.cost.map((c, i) => (
@@ -64,7 +66,7 @@ export function FromSystemPanel({ sys, entry, tie }: { sys: OpenSystems; entry: 
       <OutlineButton label={tieWords.untie} icon="link-variant-off" compact tone="muted" onPress={() => setUntying(true)} style={styles.start} />
       <ConfirmDelete
         visible={untying}
-        title={tieWords.untieTitle}
+        title={linkWords.untieTitle}
         message={tieWords.untieMessage(entry.name, tie.item.name, tie.system.name)}
         confirmLabel={tieWords.untie}
         onConfirm={() => {
@@ -77,30 +79,31 @@ export function FromSystemPanel({ sys, entry, tie }: { sys: OpenSystems; entry: 
   );
 }
 
-/** "Tie to a system skill": an untied Skill entry, tied to an On system's skill or logged in The Job. Nothing when
- * there is nothing to tie to. */
+/** "Link to a system": an unlinked entry, tied to an existing item of its type or added to a linked group. Nothing when
+ * its type has neither. */
 export function TieToSystemPanel({ sys, model, entry }: { sys: OpenSystems; model: StoryModel; entry: Entry }) {
   const toast = useToast();
   const [picking, setPicking] = useState(false);
-  const skills = untiedSkills(model);
-  const jobs = jobSystems(model);
-  if (skills.length === 0 && jobs.length === 0) return null;
-  const withSystem = manySystems(skills);
-  const log = (systemId: string, name: string) => {
-    if (sys.now((c) => c.logInSystem(entry.id, systemId)) !== undefined) toast(tieWords.logged(name));
+  const items = untiedItems(model, entry.category);
+  const groups = groupsForType(model, entry.category);
+  if (items.length === 0 && groups.length === 0) return null;
+  const withSystem = manySystems(items);
+  const add = (g: (typeof groups)[number]) => {
+    if (sys.now((c) => c.logInSystem(entry.id, g.system.id, g.group.id)) !== undefined) toast(tieWords.logged(g.system.name));
   };
+  const addLabel = (g: (typeof groups)[number]) => linkWords.addTo(g.group.name, g.system.name);
   return (
     <Panel style={styles.panel}>
-      <Text style={styles.kicker}>{tieWords.panelTitle.toUpperCase()}</Text>
-      {skills.length > 0 && (
+      <Text style={styles.kicker}>{linkWords.title.toUpperCase()}</Text>
+      {items.length > 0 && (
         <ChooserField
-          label={tieWords.chooser}
+          label={tieChooserLabel(items)}
           value=""
-          choices={[{ value: '', label: tieWords.none }, ...skills.map((a) => ({ value: abilityId(a.system.id, a.item.id), label: skillChoiceLabel(a, withSystem) }))]}
+          choices={[{ value: '', label: tieWords.none }, ...items.map((a) => ({ value: abilityId(a.system.id, a.item.id), label: skillChoiceLabel(a, withSystem) }))]}
           helper={tieWords.chooserHelper}
           onChoose={(id) => {
-            const a = skills.find((s) => abilityId(s.system.id, s.item.id) === id);
-            // The entry takes the skill's name; Undo gives back the one it had.
+            const a = items.find((s) => abilityId(s.system.id, s.item.id) === id);
+            // The entry takes the item's name; Undo gives back the one it had.
             const old = entry.name;
             if (a && sys.now((c) => (c.tieSkill(entry.id, id), true))) {
               toast(tieWords.tied(a.system.name), { action: { label: tieWords.undo, run: () => void sys.now(undoTie(entry.id, old)) } });
@@ -108,18 +111,13 @@ export function TieToSystemPanel({ sys, model, entry }: { sys: OpenSystems; mode
           }}
         />
       )}
-      {jobs.length > 0 && (
-        <GoldButton
-          label={tieWords.logIn(jobs.length === 1 ? jobs[0]!.name : 'System')}
-          icon="plus"
-          onPress={() => (jobs.length === 1 ? log(jobs[0]!.id, jobs[0]!.name) : setPicking(true))}
-          style={styles.start}
-        />
+      {groups.length > 0 && (
+        <GoldButton label={groups.length === 1 ? addLabel(groups[0]!) : linkWords.addToWhich} icon="plus" onPress={() => (groups.length === 1 ? add(groups[0]!) : setPicking(true))} style={styles.start} />
       )}
       <ActionSheet
         visible={picking}
-        title={tieWords.pickJob}
-        actions={jobs.map((j) => ({ label: j.name, icon: 'plus', onPress: () => log(j.id, j.name) }))}
+        title={linkWords.addToWhich}
+        actions={groups.map((g) => ({ label: addLabel(g), icon: 'plus', onPress: () => add(g) }))}
         onClose={() => setPicking(false)}
       />
     </Panel>

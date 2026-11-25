@@ -95,5 +95,5 @@ export const charterWords = {
   intro: 'Finish the paragraph. Each blank you fill becomes an entry you can build on; leave any of them empty.',
   begin: 'Begin this world',
   note: 'Places, factions, items, powers and lore can also be added one at a time with New entry.',
-  allArchived: 'Every kind of world entry is archived. Restore one under Categories & fields to add entries.',
+  allArchived: 'Every kind of world entry is archived. Restore one under Types & fields to add entries.',
 } as const;

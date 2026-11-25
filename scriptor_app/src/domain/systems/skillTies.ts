@@ -5,9 +5,9 @@ import type { JsonMap } from '../json';
 import { localeCompare } from '../collation';
 import { abilityId } from '../model/entityRef';
 import { type AbilityRecord, type StoryModel } from '../model/storyModel';
-import { type Category, standIn } from '../records/category';
+import { builtinAliasOf, type Category, standIn } from '../records/category';
 import { Entry } from '../records/entry';
-import { type SysItem, type SystemBlueprint, isSystemOn } from '../records/system';
+import { type SysGroup, type SysItem, type SystemBlueprint, isSystemOn } from '../records/system';
 import { dartToLowerCase, dartTrim } from '../text/dartString';
 import { type SheetItem, SheetProfile, computeSheet } from './compute';
 
@@ -22,6 +22,32 @@ export function tiedAbilityId(entry: Entry | JsonMap): string | null {
 /** Where Skills go in this novel: the built-in `skill`, or the category that stands in for it. */
 export function skillKindKey(categories: readonly Category[]): string {
   return categories.some((c) => c.key === 'skill' && !c.archived) ? 'skill' : (standIn('skill', categories)?.key ?? 'skill');
+}
+
+const stem = (s: string) => {
+  const w = dartToLowerCase(dartTrim(s));
+  return w.endsWith('ies') ? `${w.slice(0, -3)}y` : w.endsWith('sses') ? w.slice(0, -2) : w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w;
+};
+
+/** The World type a group's items belong to: the one stored on the group (`worldType`) if it is still there, else the type
+ * whose name or singular is the group's name ("Job" ↔ "Jobs", "Classes" ↔ "Class"), else null. */
+export function worldTypeOf(_system: SystemBlueprint, group: SysGroup, categories: readonly Category[]): string | null {
+  // Characters have their own pages: a group is never filed as them.
+  const live = categories.filter((c) => !c.archived && c.key !== 'character');
+  const stored = group.raw['worldType'];
+  if (typeof stored === 'string' && live.some((c) => c.key === stored)) return stored;
+  const want = stem(group.name);
+  const byName = live.find((c) => stem(c.name) === want) ?? live.find((c) => stem(c.singular) === want);
+  if (byName) return byName.key;
+  // Another word for a built-in: a "Classes" group goes with Jobs.
+  const alias = builtinAliasOf(group.name);
+  return alias !== null && live.some((c) => c.key === alias) ? alias : null;
+}
+
+/** Groups of On systems whose World type is `typeKey`. */
+export function groupsForType(model: StoryModel, typeKey: string): { system: SystemBlueprint; group: SysGroup }[] {
+  const cats = [...model.categories.values()];
+  return [...model.systems.values()].flatMap((system) => system.groupList.filter((g) => worldTypeOf(system, g, cats) === typeKey).map((group) => ({ system, group })));
 }
 
 export const skillsGroupOf = (system: SystemBlueprint) => system.groupList.find((g) => same(g.name, 'Skills')) ?? null;
@@ -55,6 +81,9 @@ export type SkillTie = {
   system: SystemBlueprint;
   item: SysItem;
   group: string;
+  groupName: string;
+  /** The item's group allows one at a time (a class, a job). */
+  oneAtATime: boolean;
   rank: string | null;
   /** Short plain lines: "Strength ×20 at rank S". */
   boosts: string[];
@@ -65,7 +94,7 @@ export type SkillTie = {
 };
 
 /** What the system says about a skill, from the entry's side. Null when untied, dangling, or the system is Off. */
-export function skillTieOf(model: StoryModel, entryId: string): SkillTie | null {
+export function tieOf(model: StoryModel, entryId: string): SkillTie | null {
   const entry = model.entries.get(entryId);
   const id = entry === undefined ? null : tiedAbilityId(entry);
   const ability = id === null ? undefined : model.abilities.get(id);
@@ -81,8 +110,10 @@ export function skillTieOf(model: StoryModel, entryId: string): SkillTie | null 
       holders.push({ entryId: who.id, name: who.name });
     }
   }
-  return { abilityId: id, system, item, group: ability.group, rank: system.rankName(item) || null, boosts, cost: costs.map((c) => c.label), cooldown: item.cooldown, holders };
+  return { abilityId: id, system, item, group: ability.group, groupName: ability.group, oneAtATime: system.groupList.find((g) => g.id === item.groupId)?.single === true, rank: system.rankName(item) || null, boosts, cost: costs.map((c) => c.label), cooldown: item.cooldown, holders };
 }
+
+export const skillTieOf = tieOf;
 
 /** The entry tied to a skill, if any. */
 export function entryForAbility(model: StoryModel, abilityId: string): Entry | null {
@@ -90,16 +121,18 @@ export function entryForAbility(model: StoryModel, abilityId: string): Entry | n
   return null;
 }
 
-/** Skills of On systems that no entry is tied to: system order, then group, then item order. */
-export function untiedSkills(model: StoryModel): AbilityRecord[] {
+/** Items of On systems that no entry is tied to (system, group, item order); only groups whose World type is `typeKey` when given. */
+export function untiedItems(model: StoryModel, typeKey?: string): AbilityRecord[] {
   const tied = new Set<string>();
   for (const e of model.entries.values()) {
     const id = tiedAbilityId(e);
     if (id !== null) tied.add(id);
   }
+  const cats = [...model.categories.values()];
   const out: AbilityRecord[] = [];
   for (const system of model.systems.values()) {
-    for (const g of system.groups) {
+    for (const g of system.groupList) {
+      if (typeKey !== undefined && worldTypeOf(system, g, cats) !== typeKey) continue;
       for (const item of system.items) {
         const id = abilityId(system.id, item.id);
         const ability = model.abilities.get(id);
@@ -110,11 +143,11 @@ export function untiedSkills(model: StoryModel): AbilityRecord[] {
   return out;
 }
 
-/** Whether a skill can be logged in World from its system: the system is On and the item is not a one-at-a-time kind
- * (a class or job is not a skill). */
-export function loggable(system: SystemBlueprint, item: SysItem): boolean {
-  return isSystemOn(system) && system.groupList.find((g) => g.id === item.groupId)?.single !== true;
-}
+/** Untied skills: the items of groups that belong to the Skills type. */
+export const untiedSkills = (model: StoryModel): AbilityRecord[] => untiedItems(model, skillKindKey([...model.categories.values()]));
+
+/** Whether an item can be logged in World from its system: any item of a system that is On. */
+export const loggable = (system: SystemBlueprint, _item: SysItem): boolean => isSystemOn(system);
 
 export type SkillSortItem = {
   entry: Entry;

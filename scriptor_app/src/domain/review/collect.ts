@@ -445,7 +445,7 @@ export function collectWarnings(input: ReviewInput): Warning[] {
       message: `${u.category.name}: ${n === 1 ? 'a view setting no longer suits' : `${n} view settings no longer suit`}.`,
       because: u.problems.join(' '),
       refs: [],
-      links: [{ label: 'Open Categories & fields', path: '/organize/world/kinds' }],
+      links: [{ label: 'Open Types & fields', path: '/organize/world/kinds' }],
       context: () => null,
     });
   }

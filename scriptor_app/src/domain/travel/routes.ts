@@ -5,6 +5,7 @@
 // date counts as all the time it may mean, story time is never compared with reading order, and no speed is assumed.
 // A port of flutter_app/lib/shared/domain/travel/routes.dart.
 
+import { isPlaceKind } from '../records/category';
 import { localeCompare } from '../collation';
 import type { JsonMap } from '../json';
 import { compareNum } from '../manuscript/dartSort';
@@ -316,7 +317,7 @@ export function routeOf(
   }
   // Where they are recorded as located, by a "Located in" connection, from when it holds.
   for (const link of model.links) {
-    if (link.type !== 'located-in' || link.fromId !== travellerId || model.entries.get(link.toId)?.category !== 'location') continue;
+    if (link.type !== 'located-in' || link.fromId !== travellerId || !isPlaceKind(model.entries.get(link.toId)?.category ?? '')) continue;
     const from = link.validity?.from ?? null;
     const until = link.validity?.until ?? null;
     const p = pointOf(from, model);
@@ -567,7 +568,7 @@ export function travelProblems(
 
   // Located in two places over the same time, by "Located in" connections that each hold for a while.
   const located = model.links.filter(
-    (l) => l.type === 'located-in' && model.entries.get(l.fromId)?.category !== 'location' && model.entries.get(l.toId)?.category === 'location',
+    (l) => l.type === 'located-in' && !isPlaceKind(model.entries.get(l.fromId)?.category ?? '') && isPlaceKind(model.entries.get(l.toId)?.category ?? ''),
   );
   for (let i = 0; i < located.length; i++) {
     for (let k = i + 1; k < located.length; k++) {

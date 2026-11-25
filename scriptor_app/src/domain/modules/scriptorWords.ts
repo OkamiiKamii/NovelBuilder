@@ -12,6 +12,7 @@ export const codexPhrases: readonly (readonly [string, string])[] = [
   ['no longer in the Codex', 'no longer in World'],
   ['Adds to the Codex:', 'Adds to World:'],
   ['which is not in the Codex', 'which is not in World'],
+  ['Categories & fields', 'Types & fields'],
 ];
 
 /** Scriptor's text as the Flutter app words it (for comparing with the Dart's output). */

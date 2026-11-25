@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, G, Line, Rect, Text as SvgText } from 'react-native-svg';
 
+import { isPlaceKind } from '../../domain/records/category';
 import type { PlaceRow } from '../../domain/places/explore';
 import { mapPlaces, placeLinks, placeTree, placesWithin } from '../../domain/places/explore';
 import { levelPresets, type WorldMap } from '../../domain/places/places';
@@ -330,7 +331,7 @@ function PlaceDetails({
       </View>
     );
   const others = stableSorted(
-    [...model.entries.values()].filter((e) => e.id !== entryId && e.category !== 'location'),
+    [...model.entries.values()].filter((e) => e.id !== entryId && !isPlaceKind(e.category)),
     (a, b) => localeCompare(a.name, b.name),
   );
   const events = stableSorted([...model.events.values()].filter((e) => e.locationId !== entryId), (a, b) => localeCompare(a.name, b.name));
@@ -520,7 +521,7 @@ function MapsSheet({ p, onClose }: { p: OpenPlaces; onClose: () => void }) {
   const toast = useToast();
   const [name, setName] = useState('');
   const places = stableSorted(
-    [...p.open.cast.model.entries.values()].filter((e) => e.category === 'location'),
+    [...p.open.cast.model.entries.values()].filter((e) => isPlaceKind(e.category)),
     (a, b) => localeCompare(a.name, b.name),
   );
   const count = (id: string) => p.data.pins.filter((x) => x.mapId === id).length;

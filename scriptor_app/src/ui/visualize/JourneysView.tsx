@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Image, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, G, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 
+import { isPlaceKind } from '../../domain/records/category';
 import { localeCompare } from '../../domain/collation';
 import type { JsonMap } from '../../domain/json';
 import type { WorldMap } from '../../domain/places/places';
@@ -297,8 +298,8 @@ function JourneyForm({ p, initial, traveller, onClose }: { p: OpenPlaces; initia
   }));
   const set = (patch: Partial<typeof f>) => setF({ ...f, ...patch });
   const byName = <T extends { name: string }>(list: T[]) => stableSorted(list, (a, b) => localeCompare(a.name, b.name));
-  const people = byName([...model.entries.values()].filter((e) => e.category !== 'location'));
-  const places = byName([...model.entries.values()].filter((e) => e.category === 'location'));
+  const people = byName([...model.entries.values()].filter((e) => !isPlaceKind(e.category)));
+  const places = byName([...model.entries.values()].filter((e) => isPlaceKind(e.category)));
   const events = byName([...model.events.values()]);
   const methods = data.travel?.methods ?? [];
   const placeChoice = (label: string, value: string | null, onChoose: (v: string | null) => void) => (

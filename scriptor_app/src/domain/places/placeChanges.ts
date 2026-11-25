@@ -2,6 +2,7 @@
 // travel methods, as in the original's place service. A port of
 // flutter_app/lib/shared/domain/places/place_changes.dart.
 
+import { isPlaceKind } from '../records/category';
 import { ChangeRefused, RecordChanges } from '../codex/codexChanges';
 import { type JsonMap, idOrNull, mapOrNull, str } from '../json';
 import { StoryModel } from '../model/storyModel';
@@ -56,7 +57,7 @@ export class PlaceChanges extends RecordChanges {
 
   private place(id: unknown, what = 'That place'): JsonMap {
     const entry = typeof id === 'string' ? this.row('loreEntries', id) : null;
-    if (entry === null || entry['category'] !== 'location') throw new ChangeRefused(`${what} is not a location in this novel.`);
+    if (entry === null || !isPlaceKind(entry['category'] as string)) throw new ChangeRefused(`${what} is not a location in this novel.`);
     return entry;
   }
 
@@ -138,7 +139,7 @@ export class PlaceChanges extends RecordChanges {
         }
       }
     }
-    const places = new Set(this.rows('loreEntries').filter((e) => e['category'] === 'location').map((e) => e['id']));
+    const places = new Set(this.rows('loreEntries').filter((e) => isPlaceKind(e['category'] as string)).map((e) => e['id']));
     for (const l of this.rows('loreLinks').map((r) => new Link(r))) {
       if (l.fromId === entryId && l.type === 'located-in' && l.isEntryLink && (l.validity?.until ?? null) === null) {
         if (places.has(l.toId)) this.remove('loreLinks', l.id);
@@ -258,7 +259,7 @@ export class PlaceChanges extends RecordChanges {
   private placeOrNone(id: unknown, what: string): string | null {
     if (id === null || id === undefined || id === '') return null;
     const entry = typeof id === 'string' ? this.row('loreEntries', id) : null;
-    if (entry?.['category'] !== 'location') throw new ChangeRefused(`${what} is not a place in this novel.`);
+    if (entry === null || !isPlaceKind(entry['category'] as string)) throw new ChangeRefused(`${what} is not a place in this novel.`);
     return id as string;
   }
 
@@ -292,7 +293,7 @@ export class PlaceChanges extends RecordChanges {
     const travellerIds: string[] = [];
     for (const t of new Set(strings(next['travellerIds']))) {
       const found = this.row('loreEntries', t);
-      if (found === null || found['category'] === 'location') {
+      if (found === null || isPlaceKind(found['category'] as string)) {
         throw new ChangeRefused('Who travels must be characters, factions or other records of this novel, not places.');
       }
       travellerIds.push(t);

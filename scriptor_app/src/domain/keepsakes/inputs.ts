@@ -5,6 +5,7 @@
 // full_jacket.dart, gazette_page.dart, postcards_page.dart, trailer.dart, sampler_page.dart and submission_page.dart);
 // these are those, side by side.
 
+import { isPlaceKind } from '../records/category';
 import { type StoryInputs } from '../analytics/bookStory';
 import { WritingSession } from '../analytics/progress';
 import { CharacterProfile } from '../characters/characterRecords';
@@ -111,7 +112,7 @@ export function gazetteCast(s: NovelSnapshot): { people: GazettePerson[]; places
     people: entries
       .filter((e) => e.category === 'character' && !(profiles.get(e.id)?.archived ?? false) && (names[e.id] ?? []).length > 0)
       .map((e) => ({ name: dartTrim(e.name), names: names[e.id] })),
-    places: entries.filter((e) => e.category === 'location' && (names[e.id] ?? []).length > 0).map((e) => names[e.id]),
+    places: entries.filter((e) => isPlaceKind(e.category) && (names[e.id] ?? []).length > 0).map((e) => names[e.id]),
   };
 }
 
@@ -120,7 +121,7 @@ export function keptPlaces(s: NovelSnapshot): KeptPlace[] {
   const entries = s.rows('loreEntries').map((r) => new Entry(r));
   const names = namesToFind(entries, new Map());
   return entries
-    .filter((e) => e.category === 'location' && (names[e.id] ?? []).length > 0)
+    .filter((e) => isPlaceKind(e.category) && (names[e.id] ?? []).length > 0)
     .map((e) => ({ names: names[e.id], about: `${e.summary} ${e.description}` }));
 }
 

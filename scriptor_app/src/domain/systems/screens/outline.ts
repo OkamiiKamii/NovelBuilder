@@ -2,12 +2,13 @@
 // system. Pure: it reads the blueprint and the story and returns text; the screen draws it and opens an editor per row.
 
 import { newId } from '../../ids';
+import { abilityId } from '../../model/entityRef';
 import { maps } from '../../records/jsonRecord';
-import { type SysItem, type SystemBlueprint } from '../../records/system';
+import { type SysGroup, type SysItem, type SystemBlueprint } from '../../records/system';
 import { type StoryModel } from '../../model/storyModel';
 import { dartToLowerCase } from '../../text/dartString';
 import { type SheetItem, SheetProfile, computeSheet, groupNamed } from '../compute';
-import { boostLines } from '../skillTies';
+import { boostLines, tiedAbilityId, worldTypeOf } from '../skillTies';
 import { type SystemChanges } from '../systemChanges';
 import { formatBase } from './parts';
 import { editItem } from './systemsPage';
@@ -23,6 +24,8 @@ export type OutlineRow = {
   detail: string | null;
   /** A quiet, plain-words problem. */
   warning: string | null;
+  /** The item has a World entry tied to it. */
+  inWorld?: boolean;
 };
 
 export type OutlineSection = {
@@ -38,6 +41,9 @@ export type OutlineSection = {
   oneAtATime: boolean;
   /** Ranks only: "F ×1.5 · E ×2 · …". */
   strip: string | null;
+  /** The World type this group is linked to (key and name), when it is one. */
+  worldType: string | null;
+  worldTypeName: string | null;
 };
 
 /** What the "Add" sheet of Stats and Health & energy offers. */
@@ -76,20 +82,20 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 const withUnit = (text: string, unit: string) => (unit.length > 0 ? `${text} ${unit}` : text);
 const rankPower = (p: number | null) => (p === null ? null : `×${formatBase(p)}`);
 
-function itemRow(system: SystemBlueprint, item: SysItem, single: boolean, sheet: SheetItem | undefined): OutlineRow {
+function itemRow(system: SystemBlueprint, item: SysItem, single: boolean, sheet: SheetItem | undefined, inWorld: boolean): OutlineRow {
   const costs = sheet?.costs.map((c) => c.label) ?? [];
   const parts = [...boostLines(system, item, sheet), ...(costs.length > 0 ? [`Costs ${costs.join(', ')}`] : []), ...(item.cooldown.length > 0 ? [`Cooldown ${item.cooldown}`] : [])];
   const byRank = item.modifiers.some((m) => m.byRank);
   let warning: string | null = null;
   if (byRank && system.rankPower(item) === null) warning = item.rankId === null || system.rankName(item).length === 0 ? 'Give it a rank' : `Rank ${system.rankName(item)} has no power number`;
   else if (item.modifiers.length === 0 && item.costs.length === 0 && !single) warning = 'Boosts nothing yet';
-  return { id: item.id, kind: 'item', title: item.name, value: system.rankName(item), detail: parts.length > 0 ? parts.join(' · ') : null, warning };
+  return { id: item.id, kind: 'item', title: item.name, value: system.rankName(item), detail: parts.length > 0 ? parts.join(' · ') : null, warning, inWorld };
 }
 
 /** The sections of a system's page, in order, each present even when empty. */
 export function systemOutline(system: SystemBlueprint, model: StoryModel): OutlineSection[] {
   const section = (key: string, title: string, hint: string, addLabel: string, rows: OutlineRow[], extra: Partial<OutlineSection> = {}): OutlineSection => ({
-    key, title, hint, showHint: rows.length === 0, addLabel, rows, oneAtATime: false, strip: null, ...extra,
+    key, title, hint, showHint: rows.length === 0, addLabel, rows, oneAtATime: false, strip: null, worldType: null, worldTypeName: null, ...extra,
   });
   const blank = computeSheet(system);
   // One pass for every item's effects and costs, as if all were held. shortcut: a boost whose value reads what is held ("Class: Mage") sees every item held; per-item sheets cost 400 x O(items).
@@ -98,7 +104,7 @@ export function systemOutline(system: SystemBlueprint, model: StoryModel): Outli
   const variables = system.variables;
 
   const variableRow = (v: SystemBlueprint['variables'][number]): OutlineRow => {
-    const base = { id: v.id, kind: 'variable' as const, title: v.name };
+    const base = { id: v.id, kind: 'variable' as const, title: v.name, inWorld: false };
     if (v.kind === 'choice') return { ...base, value: v.options[0] ?? '', detail: v.options.length > 0 ? `One of: ${v.options.join(', ')}` : null, warning: null };
     if (v.kind === 'derived') {
       const row = worked.get(v.id);
@@ -120,13 +126,13 @@ export function systemOutline(system: SystemBlueprint, model: StoryModel): Outli
       const most = variables.find((m) => m.kind === 'derived' && dartToLowerCase(m.name) === dartToLowerCase(`max ${v.name}`));
       const shown = most === undefined ? undefined : worked.get(most.id);
       return {
-        id: v.id, kind: 'variable', title: v.name, value: withUnit(formatBase(v.base), v.unit),
+        id: v.id, kind: 'variable', title: v.name, inWorld: false, value: withUnit(formatBase(v.base), v.unit),
         detail: shown === undefined || shown.error !== null ? null : `Most: ${shown.display}`, warning: null,
       };
     });
 
   const levels = system.tracks.map((t): OutlineRow => {
-    const base = { id: t.id, kind: 'track' as const, title: t.name, warning: null };
+    const base = { id: t.id, kind: 'track' as const, title: t.name, warning: null, inWorld: false };
     if (t.kind === 'stages') {
       const names = t.stages.map((s) => s.name);
       return { ...base, value: count(names.length, 'stage', 'stages'), detail: names.length > 0 ? `${names.slice(0, 4).join(' → ')}${names.length > 4 ? ' → …' : ''}` : null };
@@ -137,8 +143,13 @@ export function systemOutline(system: SystemBlueprint, model: StoryModel): Outli
   const ranked = system.rankList;
   const anyPower = ranked.some((r) => r.power !== null);
 
+  // Ties read once for the whole outline, not per row.
+  const tiedIds = new Set([...model.entries.values()].map(tiedAbilityId).filter((x) => x !== null));
+  const cats = [...model.categories.values()];
+  const typeOf = (g: SysGroup) => worldTypeOf(system, g, cats);
+  const nameOf = (key: string | null) => (key === null ? null : model.categories.get(key)?.name ?? null);
   const groups = system.groupList.map((g) =>
-    section(`group:${g.id}`, g.name, `Nothing in ${g.name} yet.`, `Add to ${g.name}`, system.items.filter((i) => i.groupId === g.id).map((i) => itemRow(system, i, g.single, sheets.get(i.id))), { oneAtATime: g.single }),
+    section(`group:${g.id}`, g.name, `Nothing in ${g.name} yet.`, `Add to ${g.name}`, system.items.filter((i) => i.groupId === g.id).map((i) => itemRow(system, i, g.single, sheets.get(i.id), tiedIds.has(abilityId(system.id, i.id)))), { oneAtATime: g.single, worldType: typeOf(g), worldTypeName: nameOf(typeOf(g)) }),
   );
   const loose = system.items.filter((i) => !system.groupList.some((g) => g.id === i.groupId));
 
@@ -151,7 +162,7 @@ export function systemOutline(system: SystemBlueprint, model: StoryModel): Outli
       const level = computeSheet(system, SheetProfile.of(s)).tracks.find((t) => t.track.kind === 'levels')?.level;
       const skills = mine.filter((i) => skillGroups.has(i.groupId)).length;
       return {
-        id: s.id, kind: 'sheet', title: model.entries.get(s.entryId)!.name, value: level == null ? '' : `Level ${level}`,
+        id: s.id, kind: 'sheet', inWorld: false, title: model.entries.get(s.entryId)!.name, value: level == null ? '' : `Level ${level}`,
         detail: skillGroups.size > 0 ? count(skills, 'skill', 'skills') : `${count(mine.length, 'thing', 'things')} held`, warning: null,
       };
     });
@@ -169,9 +180,9 @@ export function systemOutline(system: SystemBlueprint, model: StoryModel): Outli
       { showHint: !anyPower, strip: ranked.length > 0 ? ranked.map((r) => [r.name, rankPower(r.power)].filter((x) => x !== null).join(' ')).join(' · ') : null },
     ),
     ...groups,
-    ...(loose.length > 0 ? [section('group:other', 'Other', 'Things that belong to no group.', 'Add an item', loose.map((i) => itemRow(system, i, false, sheets.get(i.id))))] : []),
+    ...(loose.length > 0 ? [section('group:other', 'Other', 'Things that belong to no group.', 'Add an item', loose.map((i) => itemRow(system, i, false, sheets.get(i.id), tiedIds.has(abilityId(system.id, i.id)))))] : []),
     section('tables', 'Tables', 'A table is a grid, like which element beats which.', 'Add a table',
-      system.matrices.map((m): OutlineRow => ({ id: m.id, kind: 'table', title: m.name, value: `${m.rows.length} × ${m.columns.length}`, detail: null, warning: null }))),
+      system.matrices.map((m): OutlineRow => ({ id: m.id, kind: 'table', title: m.name, inWorld: false, value: `${m.rows.length} × ${m.columns.length}`, detail: null, warning: null }))),
     section('characters', 'Characters', 'No characters on this system yet. Add one to see their level and skills.', 'Add a character', characters),
   ];
 }

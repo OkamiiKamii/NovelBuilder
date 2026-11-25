@@ -8,7 +8,7 @@ import { ChangeRefused } from '../../src/domain/codex/codexChanges';
 import { type JsonMap } from '../../src/domain/json';
 import { maps } from '../../src/domain/records/jsonRecord';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
-import { entryForAbility, isJobSystem, jobSystems, skillKindKey, skillTieOf, tiedAbilityId, untiedSkills } from '../../src/domain/systems/skillTies';
+import { entryForAbility, isJobSystem, jobSystems, skillKindKey, skillTieOf, tiedAbilityId, untiedItems, untiedSkills } from '../../src/domain/systems/skillTies';
 import { allSystemPresets, levelingJobPreset } from '../../src/domain/systems/systemPresets';
 import { readJson, samplePath } from '../fixtures';
 
@@ -34,8 +34,8 @@ function withJob(c: SystemChanges) {
 }
 
 describe('the Skills built-in', () => {
-  test('is the eleventh, between Powers and Rules, with its three suggested fields', () => {
-    expect(builtinCategoryKeys).toHaveLength(11);
+  test('sits right after Powers, before Talents and Rules, with its three suggested fields', () => {
+    expect(builtinCategoryKeys).toHaveLength(19);
     const all = resolveCategories([]);
     const keys = all.map((c) => c.key);
     expect(keys.indexOf('skill')).toBe(keys.indexOf('power') + 1);
@@ -288,14 +288,15 @@ describe('untiedSkills', () => {
 });
 
 describe('review fixes', () => {
-  test('a job (one-at-a-time group) is not offered or tied as a skill', () => {
+  test('a job (one-at-a-time group) is offered and tied like any item, but not as a Skills-type item', () => {
     const c = changes();
     const j = withJob(c);
     const jobGroup = maps(j.sys.raw['groups']).find((g) => g['name'] === 'Job')!['id'];
     c.updateSystem(j.sys.id, (cur) => ({ items: [...maps(cur.raw['items']), { id: 'warrior', groupId: jobGroup, name: 'Warrior' }] }));
     expect(untiedSkills(model(c)).some((a) => a.item.id === 'warrior')).toBe(false);
-    expect(() => c.tieSkill(entryOf(c), `${j.sys.id}/warrior`)).toThrow(ChangeRefused);
-    expect(() => c.logInWorld(`${j.sys.id}/warrior`)).toThrow(ChangeRefused);
+    expect(untiedItems(model(c)).some((a) => a.item.id === 'warrior')).toBe(true);
+    c.tieSkill(entryOf(c), `${j.sys.id}/warrior`);
+    expect(skillTieOf(model(c), entryOf(c))).toMatchObject({ groupName: 'Job', oneAtATime: true });
   });
 
   test('a Job without its Skills group is not offered for Log in System', () => {

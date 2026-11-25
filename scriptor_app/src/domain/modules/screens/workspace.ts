@@ -186,7 +186,7 @@ export function dashboard(
 // ------------------------------------------------------------------------------------------------------- configure
 
 /** How a module is arranged in this novel: its name in the menus, its tools in their order (each shown or not, its
- * name, and for a log with stages, its stages), and the categories it works on (each opening Categories & fields). */
+ * name, and for a log with stages, its stages), and the categories it works on (each opening Types & fields). */
 export function configureView(
   snapshot: NovelSnapshot,
   moduleId: string,
@@ -260,7 +260,7 @@ export function configureView(
             }
           : null,
     })),
-    categoriesHeading: 'Categories & fields',
+    categoriesHeading: 'Types & fields',
     categories: used,
     done: 'Done',
   };
@@ -305,5 +305,5 @@ export const configureChanges = {
   },
 };
 
-/** Where a category's fields are shaped (Categories & fields, opened on it). */
+/** Where a category's fields are shaped (Types & fields, opened on it). */
 export const kindsPathFor = (key: string): string => `/organize/kinds?kind=${encodeURIComponent(key)}`;

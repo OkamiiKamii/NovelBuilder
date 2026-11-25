@@ -1,5 +1,5 @@
 // THE WORLD (Organize → World, FEATURES.md #201–#207): places, factions, items, powers, lore and the author's own
-// kinds of record. Top to bottom: New entry and Categories & fields; FOUND IN YOUR PAGES (what the chapters name that
+// kinds of record. Top to bottom: New entry and Types & fields; FOUND IN YOUR PAGES (what the chapters name that
 // the world does not hold yet); with no entries, THE FIRST PAGE OF YOUR WORLD (a paragraph to finish); else the
 // VOLUMES (a kind each, a press to choose it), the WORLD CHART (with no volume chosen), the search and the tag, the
 // count, and the ENCYCLOPEDIA filed by letter with its letter bar. A port of flutter_app/lib/features/codex/
@@ -36,11 +36,9 @@ import {
   encyclopedia,
   kindColor,
   kindOfEntry,
-  volumeColumns,
-  volumePressed,
+  filterChips,
   worldShelves,
   worldVisible,
-  worldVolumes,
   worldWords,
 } from '../../domain/codex/screens/world';
 import { blankTag, charterAny, charterAsked, charterMessage, charterParts, charterWords, blankWidth, foundWorld } from '../../domain/codex/screens/worldCharter';
@@ -129,7 +127,7 @@ export function WorldPane() {
           }} />
         ) : (
           <>
-            <Volumes shelves={shelves} selected={category} width={inner} compact={compact} onSelect={(k) => setCategory(volumePressed(category, k))} />
+            <TypeChips shelves={shelves} selected={category} onSelect={(k) => setCategory(k === category ? null : k)} />
             {category === null && <WorldChart open={open} onOpen={go} />}
             <View style={[styles.searchRow, compact && styles.column]}>
               <View style={[styles.search, !compact && { width: 300 }]}>
@@ -329,51 +327,27 @@ function Charter({ open, width, onMade }: { open: OpenCast; width: number; onMad
 
 // ------------------------------------------------------------------------------------------------------- volumes
 
-function Volumes({
-  shelves,
-  selected,
-  width,
-  compact,
-  onSelect,
-}: {
-  shelves: ReturnType<typeof worldShelves>;
-  selected: string | null;
-  width: number;
-  compact: boolean;
-  onSelect: (key: string | null) => void;
-}) {
-  const vols = worldVolumes(shelves, selected);
-  const columns = volumeColumns(width, compact);
-  const w = (width - 12 * (columns - 1)) / columns;
+function TypeChips({ shelves, selected, onSelect }: { shelves: ReturnType<typeof worldShelves>; selected: string | null; onSelect: (key: string | null) => void }) {
   return (
-    <View style={styles.cards}>
-      {vols.map((v) => (
-        <Pressable
-          key={v.key ?? '*'}
-          accessibilityRole="button"
-          accessibilityLabel={v.label}
-          accessibilityState={{ selected: v.selected }}
-          onPress={() => onSelect(v.key)}
-          style={[styles.volume, { width: w }, v.selected ? styles.volumeOn : styles.volumeOff]}
-        >
-          <View style={[styles.spine, { backgroundColor: v.spine ?? colors.gold }]}>
-            <View style={styles.band} />
-            <View style={styles.band} />
-          </View>
-          <View style={styles.volumeText}>
-            <Text style={styles.volumeTitle} numberOfLines={2}>
-              {v.title}
-            </Text>
-            <Text style={styles.italicMuted}>{v.count === 1 ? '1 entry' : `${v.count} entries`}</Text>
-          </View>
-          {v.selected && (
-            <View style={styles.check}>
-              <Icon name="check" size={20} />
-            </View>
-          )}
-        </Pressable>
-      ))}
-    </View>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
+      {filterChips(shelves).map((c) => {
+        const on = selected === c.key;
+        return (
+          <Pressable
+            key={c.key ?? '*'}
+            accessibilityRole="button"
+            accessibilityLabel={`${c.label}, ${c.count === 1 ? '1 entry' : `${c.count} entries`}`}
+            accessibilityState={{ selected: on }}
+            onPress={() => onSelect(c.key)}
+            style={[styles.chip, on ? styles.chipOn : styles.chipOff]}
+          >
+            {c.color !== null && <View style={[styles.chipDot, { backgroundColor: c.color }]} />}
+            <Text style={[styles.chipText, on && { color: colors.text }]}>{c.label}</Text>
+            <Text style={styles.chipCount}>{c.count}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 }
 
@@ -533,15 +507,14 @@ const styles = StyleSheet.create({
   blankRow: { flexDirection: 'row', alignItems: 'flex-end' },
   blank: { fontFamily: fonts.bookItalic, fontSize: 20, color: colors.text, paddingVertical: 2 },
   blankTag: { fontFamily: fonts.display, fontSize: 10.5, fontWeight: '700', letterSpacing: 1, marginTop: 2 },
-  // volumes
-  volume: { minHeight: 72, flexDirection: 'row', borderTopLeftRadius: 3, borderBottomLeftRadius: 3, borderTopRightRadius: 8, borderBottomRightRadius: 8, overflow: 'hidden' },
-  volumeOn: { backgroundColor: 'rgba(243, 182, 58, 0.10)', borderWidth: 2, borderColor: colors.gold, elevation: 3 },
-  volumeOff: { backgroundColor: colors.surface, borderWidth: 1, borderColor: 'rgba(39, 46, 64, 0.6)' },
-  spine: { width: 18, justifyContent: 'space-evenly' },
-  band: { height: 2, marginHorizontal: 3, backgroundColor: colors.gold },
-  volumeText: { flex: 1, paddingTop: 12, paddingRight: 10, paddingBottom: 10, paddingLeft: 10 },
-  volumeTitle: { fontFamily: fonts.display, fontSize: 14, fontWeight: '700', color: colors.text },
-  check: { justifyContent: 'center', paddingRight: 8 },
+  // type filter
+  chips: { gap: space.sm, paddingVertical: 2 },
+  chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: space.md, borderRadius: 22, borderWidth: 1.5 },
+  chipOn: { borderColor: colors.gold, backgroundColor: colors.elevated },
+  chipOff: { borderColor: colors.border },
+  chipDot: { width: 10, height: 10, borderRadius: 5 },
+  chipText: { fontFamily: fonts.ui, fontSize: 14, color: colors.muted },
+  chipCount: { fontFamily: fonts.ui, fontSize: 12, color: colors.muted },
   // search
   searchRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' },
   search: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, paddingHorizontal: 12, borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },

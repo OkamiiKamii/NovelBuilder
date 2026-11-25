@@ -10,6 +10,7 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { toFlutterWords } from '../../../src/domain/modules/scriptorWords';
 import { NovelSnapshot } from '../../../src/domain/snapshot/novelSnapshot';
 import { hashOf } from '../../characters/golden/outputs';
 import { flutterFixturesDir, readJson, samplePath } from '../../fixtures';
@@ -52,7 +53,8 @@ for (const [name, path] of novels) {
       [name, s],
       [`${name}-damaged`, damaged(s)],
     ] as const) {
-      const r = plain(novel(snap)) as Record<string, unknown>;
+      // Scriptor's renamed words ("Types & fields") read as the Flutter app's before comparing.
+      const r = JSON.parse(toFlutterWords(JSON.stringify(plain(novel(snap))))) as Record<string, unknown>;
       const expected = golden[key];
       expect(Object.keys(r).sort()).toEqual(Object.keys(expected).sort());
       for (const part of Object.keys(expected)) {

@@ -10,6 +10,7 @@
 // "timeline|". The event page (#271) shows the date, travel and two-places findings beside its own problems; the full
 // review screen comes with Review.
 
+import { isPlaceKind } from '../records/category';
 import { localeCompare } from '../collation';
 import { type JsonMap, idOrNull, numOrNull, str } from '../json';
 import { compareNum } from '../manuscript/dartSort';
@@ -309,7 +310,7 @@ function containment(model: StoryModel): (inner: string, outer: string) => boole
   const parents = new Map<string, string[]>();
   for (const link of model.links) {
     if (link.type !== 'located-in') continue;
-    if (model.entries.get(link.fromId)?.category !== 'location' || model.entries.get(link.toId)?.category !== 'location') {
+    if (!isPlaceKind(model.entries.get(link.fromId)?.category ?? '') || !isPlaceKind(model.entries.get(link.toId)?.category ?? '')) {
       continue;
     }
     let list = parents.get(link.fromId);

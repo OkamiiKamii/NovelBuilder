@@ -2,6 +2,7 @@
 // flutter_app/lib/shared/domain/characters/from_line.dart.
 
 import { str } from '../json';
+import { isPlaceKind } from '../records/category';
 import { Entry } from '../records/entry';
 import { RelationChanges } from '../relationships/relationChanges';
 import { dartToLowerCase } from '../text/dartString';
@@ -33,7 +34,7 @@ export function recordFromLine(
             ? (c
                 .rows('loreEntries')
                 .find(
-                  (e) => e['category'] === 'location' && dartToLowerCase(new Entry(e).name) === dartToLowerCase(value),
+                  (e) => isPlaceKind(str(e['category'])) && dartToLowerCase(new Entry(e).name) === dartToLowerCase(value),
                 ) ?? null)
             : null;
         c.addField(

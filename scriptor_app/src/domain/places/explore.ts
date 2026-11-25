@@ -4,6 +4,7 @@
 // records; nothing is stored for the tree, and nothing is changed. A port of
 // flutter_app/lib/shared/domain/places/explore.dart.
 
+import { isPlaceKind } from '../records/category';
 import { localeCompare } from '../collation';
 import { numOrNull } from '../json';
 import { type Connection, connectionsOf, deriveConnections } from '../model/connections';
@@ -41,7 +42,7 @@ export class PlaceRow {
 }
 
 export function isPlace(e: Entry | null | undefined): boolean {
-  return e?.category === 'location';
+  return e !== null && e !== undefined && isPlaceKind(e.category);
 }
 
 const createdAtOf = (l: Link): number => numOrNull(l.raw['createdAt']) ?? 0;

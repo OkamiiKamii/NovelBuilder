@@ -3106,7 +3106,7 @@ export const builtinModulesJson: readonly unknown[] = [
      "Partners",
      "Current state"
     ],
-    "hint": "The stages are a choice list you can rename, reorder, add to or cut under Categories & fields."
+    "hint": "The stages are a choice list you can rename, reorder, add to or cut under Types & fields."
    },
    {
     "id": "transitions",

@@ -5,6 +5,7 @@
 // ties dated by an event or a date in story time; appearances, relationship changes, snapshots, milestones and ties
 // dated by a chapter as the reader meets them; the rest throughout.
 
+import { isPlaceKind } from '../records/category';
 import type { CharacterHistoryLine } from '../characters/characterRecords';
 import { localeCompare } from '../collation';
 import { type JsonMap, idOrNull, str } from '../json';
@@ -223,7 +224,7 @@ export function lifeHistory(
     const itemKind: HistoryItemKind =
       s.other.type === 'ability'
         ? 'ability'
-        : other?.category === 'location'
+        : (other != null && isPlaceKind(other.category))
           ? 'place'
           : other?.category === 'character'
             ? 'relationship'

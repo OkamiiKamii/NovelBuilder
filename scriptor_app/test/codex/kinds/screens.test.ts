@@ -26,14 +26,17 @@ import {
   allAsTemplate,
   chosenKind,
   editField,
+  fieldLine,
   fieldPatch,
   fieldRow,
   fieldsChange,
   kindAsTemplate,
   kindChoiceLabel,
+  kindGroups,
   kindEditor,
   kindPatch,
   kindsInOrder,
+  kindsWords,
   moveField,
   plainNumber,
   presetAdded,
@@ -73,25 +76,47 @@ describe('categories and fields', () => {
     w.act((c) => addCategory('Kingdoms')!(c));
     w.act((c) => c.createEntry('location', 'Glass River'));
     const kinds = kindsInOrder(w.cast.model.categories.values());
-    expect(kinds.map((k) => k.key).slice(0, 11)).toEqual([
+    expect(kinds.map((k) => k.key).slice(0, 19)).toEqual([
       'character',
       'location',
+      'realm',
       'faction',
       'species',
+      'culture',
+      'language',
+      'creature',
+      'deity',
       'item',
       'artifact',
       'power',
       'skill',
+      'talent',
+      'job',
+      'title',
       'rule',
       'lore',
       'history',
     ]);
-    expect(kinds[11].name).toBe('Kingdoms');
+    expect(kinds[19].name).toBe('Kingdoms');
     expect(chosenKind(kinds, null).key).toBe('location');
-    expect(chosenKind(kinds, kinds[11].key).name).toBe('Kingdoms');
+    expect(chosenKind(kinds, kinds[19].key).name).toBe('Kingdoms');
     expect(kindChoiceLabel(kinds[1], 1)).toBe('Locations · 1 entry');
-    expect(kindChoiceLabel(kinds[11], 0)).toBe('Kingdoms · 0 entries');
+    expect(kindChoiceLabel(kinds[19], 0)).toBe('Kingdoms · 0 entries');
     expect(addCategory('   ')).toBeNull();
+  });
+
+  test('the page lists types In use, Not used yet and Archived; a field reads in plain words', () => {
+    const w = new World();
+    const kingdoms = w.act(addCategory('Kingdoms')!);
+    const gone = w.act(addCategory('Ghosts')!);
+    w.act((c) => saveKind(gone.key, kindPatch.archived(gone))(c));
+    const entries = [{ category: 'location' }, { category: 'location' }] as never;
+    const g = kindGroups(kindsInOrder(w.cast.model.categories.values()), entries);
+    expect(g.inUse.map((r) => [r.kind.key, r.line])).toEqual([['location', '2 entries']]);
+    expect(g.notUsed.find((r) => r.kind.key === kingdoms.key)!.line).toBe('No entries');
+    expect(g.archived.map((r) => r.kind.name)).toEqual(['Ghosts']);
+    expect(fieldLine(w.act((c) => c.category('location')).fields.find((f) => f.type === 'longtext')!)).toBe('A paragraph');
+    expect(kindsWords.title).toBe('Types & fields');
   });
 
   test('a preset chosen: the category made is shown, and what is said', () => {
@@ -278,7 +303,7 @@ describe('templates', () => {
     a.act(fieldsChange(kind.key, () => [def('c', 'Crew', 'number')]));
     const data = a.act((c) => c.schemaSnapshot());
     const saved = t.save('My world', allAsTemplate(data).description, data);
-    expect(saved.description).toBe('12 categories');
+    expect(saved.description).toBe('20 categories');
     expect(allAsTemplate(data).tell('My world')).toBe('Saved “My world”. Pick it when you create a new novel, or add it to any novel here.');
     const b = new World();
     b.act(addCategory('Ships')!);

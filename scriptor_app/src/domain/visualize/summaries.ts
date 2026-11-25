@@ -1,6 +1,7 @@
 // What each view lists, read from the shared model: the views' written form, everything a drawing shows, in words, in
 // an order that makes sense without the drawing. A port of flutter_app/lib/shared/domain/visualize/summaries.dart.
 
+import { isPlaceKind } from '../records/category';
 import { localeCompare } from '../exchange/collation';
 import { type JsonMap, str } from '../json';
 import { deriveConnections } from '../model/connections';
@@ -105,7 +106,7 @@ export function graphSummary(
 /** Places as a tree: what lies inside what comes from "located-in" connections (a place with none is at the top), and
  * each place says how many events happened there. A place inside itself, through a loop, is shown once at the top. */
 export function placeRows(model: StoryModel): { id: string; name: string; depth: number; events: number }[] {
-  const places = [...model.entries.values()].filter((e) => e.category === 'location');
+  const places = [...model.entries.values()].filter((e) => isPlaceKind(e.category));
   const ids = new Set(places.map((p) => p.id));
   const parent = new Map<string, string>();
   for (const link of model.links) {

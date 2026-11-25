@@ -36,16 +36,18 @@ class Book {
 const row = (key: string, name: string, singular: string): JsonMap => ({ ...Category.builtin(key).raw, name, singular });
 const sp = () => typePresets.find((p) => p.id === 'species')!.categories;
 
-describe('the eleven built-in types', () => {
+describe('the nineteen built-in types', () => {
   test('resolve in paired order with their own names, colours and unchanged first fields', () => {
     const all = resolveCategories([]);
     expect(all.map((c) => c.key)).toEqual([
-      'character', 'location', 'faction', 'species', 'item', 'artifact', 'power', 'skill', 'rule', 'lore', 'history',
+      'character', 'location', 'realm', 'faction', 'species', 'culture', 'language', 'creature', 'deity', 'item', 'artifact',
+      'power', 'skill', 'talent', 'job', 'title', 'rule', 'lore', 'history',
     ]);
     expect(all.map((c) => c.name)).toEqual([
-      'Characters', 'Locations', 'Factions', 'Species', 'Items', 'Artifacts', 'Powers', 'Skills', 'Rules', 'Lore', 'History',
+      'Characters', 'Locations', 'Realms', 'Factions', 'Species', 'Cultures', 'Languages', 'Creatures', 'Deities', 'Items',
+      'Artifacts', 'Powers', 'Skills', 'Talents', 'Jobs', 'Titles', 'Rules', 'Lore', 'History',
     ]);
-    expect(all.slice(0, 3).map((c) => c.order)).toEqual([0, 1, 2]);
+    expect(all.slice(0, 4).map((c) => c.order)).toEqual([0, 1, 1.5, 2]);
     expect(Category.builtin('item').order).toBe(3);
     expect(Category.builtin('power').order).toBe(4);
     expect(Category.builtin('lore').order).toBe(5);

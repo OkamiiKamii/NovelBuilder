@@ -3,6 +3,7 @@
 // The pure parts of flutter_app/lib/features/plot/thread_page.dart: what is shown, the choices, and each press as a
 // change (`(c: PlotChanges) => …`, run inside PlotService.change; typing through autosave under `threadSaveKey`).
 
+import { isPlaceKind } from '../../records/category';
 import { localeCompare } from '../../collation';
 import { type JsonMap, str } from '../../json';
 import type { StoryModel } from '../../model/storyModel';
@@ -97,7 +98,7 @@ export function threadPage(model: StoryModel, threadId: string): ThreadPageView 
     (a, b) => localeCompare(a.name, b.name),
   );
   const locations = stableSorted(
-    [...model.entries.values()].filter((e) => e.category === 'location'),
+    [...model.entries.values()].filter((e) => isPlaceKind(e.category)),
     (a, b) => localeCompare(a.name, b.name),
   );
   const documentChoices = documents.map((t) => ({ value: t.node.id, label: indent(t) }));

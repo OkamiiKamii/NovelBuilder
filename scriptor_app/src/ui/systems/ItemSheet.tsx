@@ -24,13 +24,15 @@ import {
   removeModifier,
 } from '../../domain/systems/screens/systemsPage';
 import { formatBase } from '../../domain/systems/screens/parts';
-import { entryForAbility, loggable } from '../../domain/systems/skillTies';
+import { entryForAbility, loggable, worldTypeOf } from '../../domain/systems/skillTies';
+import { Sheet } from '../dialogs';
 import { Icon, type IconName, Muted } from '../kit';
 import { ChooserField, SavedText } from '../organize/parts';
+import { TypePicker } from '../organize/TypePicker';
 import { colors, fonts, radius, space } from '../theme';
 import { useToast } from '../toast';
 import { FormulaBox } from './PartSheets';
-import { typed } from './SystemEditors';
+import { typed, typePickerData } from './SystemEditors';
 import type { OpenSystems } from './useSystems';
 
 const power = (p: number | null) => (p === null ? null : `×${formatBase(p)}`);
@@ -102,8 +104,12 @@ export function ItemEditor({ sys, system, model, item, onRemove }: { sys: OpenSy
   const [openId, setOpenId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [more, setMore] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const id = abilityId(system.id, item.id);
   const entry = entryForAbility(model, id);
+  const group = system.groupList.find((g) => g.id === item.groupId);
+  const typeKey = group ? worldTypeOf(system, group, [...model.categories.values()]) : null;
+  const typeName = typeKey === null ? null : (model.categories.get(typeKey)?.name ?? null);
   const ed = itemEditor(system, item);
   const key = (field: string) => laterKey(system.id, 'item', item.id, field);
   const save = (field: Parameters<typeof itemEdit>[2]) => (v: string) => typed(sys, key(field), itemEdit(system.id, item.id, field, v));
@@ -288,20 +294,36 @@ export function ItemEditor({ sys, system, model, item, onRemove }: { sys: OpenSy
       {loggable(system, item) && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${entry ? 'Open' : 'Log'} ${item.name} in World`}
+          accessibilityLabel={`${entry ? 'Open' : 'Add'} ${item.name} ${entry ? 'in' : 'to'} World`}
           onPress={() => {
             if (entry) router.navigate(worldEntryPath(entry.id) as never);
-            else if (sys.now((c) => c.logInWorld(id))) toast(`“${item.name}” logged in World.`);
+            else if (typeKey === null) setChoosing(true);
+            else if (sys.now((c) => c.logInWorld(id))) toast(`“${item.name}” added to World.`);
           }}
-          style={({ pressed }) => [styles.world, pressed && { backgroundColor: colors.elevated }]}
+          style={({ pressed }) => [styles.world, !entry && styles.worldNew, pressed && { opacity: 0.85 }]}
         >
-          <Icon name="book-open-variant" size={22} color={colors.sky} />
+          <Icon name="book-open-variant" size={22} color={entry ? colors.sky : colors.onGold} />
           <View style={styles.flex}>
-            <Text style={styles.worldTitle}>{entry ? 'Open in World' : 'Log in World'}</Text>
-            <Text style={styles.worldNote}>{entry ? 'See its page in World' : 'Note when and how your hero gains it'}</Text>
+            <Text style={[styles.worldTitle, !entry && { color: colors.onGold, fontWeight: '600' }]}>{entry ? 'Open in World' : 'Add to World'}</Text>
+            <Text style={[styles.worldNote, !entry && { color: colors.onGold }]}>
+              {entry ? 'See its page in World' : `Make its World entry, in ${typeName ?? 'a type you choose'}, to write its description, features and ranks`}
+            </Text>
           </View>
-          <Icon name="chevron-right" size={18} color={colors.muted} />
+          <Icon name="chevron-right" size={18} color={entry ? colors.muted : colors.onGold} />
         </Pressable>
+      )}
+      {choosing && (
+        <Sheet visible title="Which World type?" onClose={() => setChoosing(false)}>
+          <Muted>{`Everything in ${group?.name ?? 'this group'} will go to World as this type.`}</Muted>
+          <TypePicker
+            {...typePickerData(model)}
+            value={null}
+            onPick={(key) => {
+              setChoosing(false);
+              if (sys.now((c) => c.logInWorld(id, key))) toast(`“${item.name}” added to World.`);
+            }}
+          />
+        </Sheet>
       )}
 
       <View style={styles.tools}>
@@ -336,6 +358,7 @@ const styles = StyleSheet.create({
   moreHead: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: colors.border },
   moreText: { fontFamily: fonts.ui, fontSize: 15, fontWeight: '600', color: colors.text },
   world: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: 14, borderRadius: radius.field, borderWidth: 1, borderColor: colors.border },
+  worldNew: { backgroundColor: colors.gold, borderColor: colors.gold },
   worldTitle: { fontFamily: fonts.ui, fontSize: 16, fontWeight: '500', color: colors.text },
   worldNote: { fontFamily: fonts.ui, fontSize: 13, color: colors.muted },
   tools: { flexDirection: 'row', gap: space.sm },

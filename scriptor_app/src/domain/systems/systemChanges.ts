@@ -11,11 +11,11 @@ import { type JsonMap, mapOrNull, str } from '../json';
 import { abilityId } from '../model/entityRef';
 import { Entry } from '../records/entry';
 import { maps, strings } from '../records/jsonRecord';
-import { SystemBlueprint, SystemSheet, blankSheet, isSystemOn } from '../records/system';
+import { type SysGroup, SystemBlueprint, SystemSheet, blankSheet, isSystemOn } from '../records/system';
 import { instantiateBlueprint, tidyBlueprint } from './blueprints';
 import { stageGrants, takesPoints } from './compute';
 import { dartTrim } from '../text/dartString';
-import { skillKindKey, skillsGroupOf, isJobSystem, loggable, tiedAbilityId } from './skillTies';
+import { skillKindKey, skillsGroupOf, isJobSystem, loggable, tiedAbilityId, worldTypeOf } from './skillTies';
 import { blankBlueprint } from './systemPresets';
 
 /** The collections a change to systems reads and writes. `loreSchemas` is only read: a new World entry needs the novel's
@@ -73,16 +73,27 @@ export class SystemChanges extends RecordChanges {
     return r;
   }
 
-  /** A skill of a system that is On, with its system; refused otherwise. */
-  private liveSkill(id: string): { system: SystemBlueprint; name: string } {
+  /** An item (skill, job, title…) of a system that is On, with its system and group; refused otherwise. */
+  private liveSkill(id: string): { system: SystemBlueprint; name: string; group: SysGroup | undefined } {
     for (const system of this.systems()) {
       const item = system.items.find((i) => abilityId(system.id, i.id) === id);
       if (item === undefined) continue;
-      if (!isSystemOn(system)) throw new ChangeRefused(`${system.name} is off. Turn it on to tie its skills.`);
-      if (!loggable(system, item)) throw new ChangeRefused(`${item.name} is one at a time (a class or job), not a skill.`);
-      return { system, name: item.name };
+      if (!loggable(system, item)) throw new ChangeRefused(`${system.name} is off. Turn it on to tie its items.`);
+      return { system, name: item.name, group: system.groupList.find((g) => g.id === item.groupId) };
     }
     throw new ChangeRefused('That skill is not in this novel.');
+  }
+
+  /** Links a group to a World type (null removes the link). */
+  setGroupWorldType(systemId: string, groupId: string, key: string | null): void {
+    if (!this.owned(systemId).groupList.some((g) => g.id === groupId)) throw new ChangeRefused('That group is not in this system.');
+    this.updateSystem(systemId, (cur) => ({
+      groups: maps(cur.raw['groups']).map((g) => {
+        if (g['id'] !== groupId) return g;
+        const { worldType: _old, ...rest } = g;
+        return key === null ? rest : { ...rest, worldType: key };
+      }),
+    }));
   }
 
   /** Ties a World entry to a skill: the entry takes the skill's name. One skill, one entry. */
@@ -98,14 +109,21 @@ export class SystemChanges extends RecordChanges {
     this.untie(this.ownedEntry(entryId));
   }
 
-  /** Makes the World entry of a skill (under the Skills kind, named for it), or returns the one it already has. */
-  logInWorld(id: string): Entry {
-    const { name } = this.liveSkill(id);
+  /** Makes the World entry of an item, named for it, under its group's World type, or returns the one it already has. A group
+   * with no type takes `typeKey` (and is linked to it); with neither, it is refused. The Skills group falls back to Skills. */
+  logInWorld(id: string, typeKey?: string): Entry {
+    const { system, name, group } = this.liveSkill(id);
     const existing = this.entriesTiedTo(id)[0];
     if (existing !== undefined) return new Entry(existing);
     const codex = new CodexChanges(this.snapshot, { now: this.now, createId: () => this.newId() });
-    const made = codex.createEntry(skillKindKey([...categoriesOf(codex.snapshot).values()]), name);
+    const cats = [...categoriesOf(codex.snapshot).values()];
+    const own = group === undefined ? null : worldTypeOf(system, group, cats);
+    const wanted = typeKey !== undefined && cats.some((c) => c.key === typeKey && !c.archived) ? typeKey : undefined;
+    const key = own ?? wanted ?? (group !== undefined && group.id === skillsGroupOf(system)?.id ?skillKindKey(cats) : null);
+    if (key === null) throw new ChangeRefused(`Choose a World type for ${group?.name ?? 'this group'} first.`);
+    const made = codex.createEntry(key, name);
     this.snapshot = codex.snapshot;
+    if (own === null && wanted === key && group !== undefined) this.setGroupWorldType(system.id, group.id, key);
     this.tieSkill(made.id, id);
     return new Entry(this.row('loreEntries', made.id)!);
   }
@@ -133,14 +151,24 @@ export class SystemChanges extends RecordChanges {
     this.tieSkill(entryId, id);
   }
 
-  /** Adds a skill named for the entry to The Job's "Skills" group and ties it; returns its ability id. */
-  logInSystem(entryId: string, systemId?: string): string {
+  /** Adds an item named for the entry to a group of an On system and ties it; returns its ability id. Without `groupId` it is
+   * The Job's "Skills" group (the first Job system on, or `systemId`). */
+  logInSystem(entryId: string, systemId?: string, groupId?: string): string {
     const entry = this.ownedEntry(entryId);
-    if (tiedAbilityId(entry) !== null) throw new ChangeRefused('That entry is already tied to a skill.');
-    const jobs = this.systems().filter((s) => isSystemOn(s) && isJobSystem(s));
-    const system = systemId === undefined ? jobs[0] : jobs.find((s) => s.id === systemId);
-    const group = system === undefined ? null : skillsGroupOf(system);
-    if (system === undefined || group === null) throw new ChangeRefused(systemId === undefined ? 'There is no Job system turned on.' : 'Skills can only be logged in a Job system that is on.');
+    if (tiedAbilityId(entry) !== null) throw new ChangeRefused('That entry is already tied to an item.');
+    let system: SystemBlueprint | undefined;
+    let group: SysGroup | null;
+    if (groupId !== undefined) {
+      system = this.systems().find((s) => s.id === systemId);
+      if (system !== undefined && !isSystemOn(system)) throw new ChangeRefused(`${system.name} is off. Turn it on to add to it.`);
+      group = system?.groupList.find((g) => g.id === groupId) ?? null;
+      if (system === undefined || group === null) throw new ChangeRefused('That group is not in this novel.');
+    } else {
+      const jobs = this.systems().filter((s) => isSystemOn(s) && isJobSystem(s));
+      system = systemId === undefined ? jobs[0] : jobs.find((s) => s.id === systemId);
+      group = system === undefined ? null : skillsGroupOf(system);
+      if (system === undefined || group === null) throw new ChangeRefused(systemId === undefined ? 'There is no Job system turned on.' : 'Skills can only be logged in a Job system that is on.');
+    }
     const name = dartTrim(str(entry['name'])) || 'Unnamed';
     const itemId = this.newId();
     this.updateSystem(system.id, (c) => ({ items: [...maps(c.raw['items']), { id: itemId, groupId: group.id, name } as JsonMap] }));

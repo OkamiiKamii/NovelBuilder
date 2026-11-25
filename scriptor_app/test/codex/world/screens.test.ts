@@ -345,7 +345,7 @@ describe('the world and its entries', () => {
     let rows = ownFieldAdded([], () => `f${++ids}`);
     expect(ownFieldsNote(rows)).toBe('A field with neither a name nor a value is not kept.');
     rows = ownFieldEdited(rows, 0, { key: 'Motto' });
-    expect(ownFieldRow(rows[0]).valueLabel).toBe('Motto: value');
+    expect(ownFieldRow(rows[0]).valueLabel).toBe('Motto');
     rows = ownFieldEdited(rows, 0, { value: 'Hold fast' });
     expect(ownFieldsNote(rows)).toBeNull();
     w.act(ownFieldsSaved(keep, rows));

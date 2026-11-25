@@ -1,6 +1,7 @@
 // Changes to a novel's timeline: its events, its calendar and its alternate histories. A port of
 // flutter_app/lib/shared/domain/timeline/event_changes.dart.
 
+import { isPlaceKind } from '../records/category';
 import { ChangeRefused, RecordChanges } from '../codex/codexChanges';
 import { type JsonMap, jsonEquals, listOf, mapOrNull, numOrNull, str } from '../json';
 import { Calendar } from '../records/calendar';
@@ -90,7 +91,7 @@ export class EventChanges extends RecordChanges {
     for (const id of listOf(ids)) if (typeof id === 'string' && id.length > 0) wanted.add(id);
     return [...wanted].filter((id) => {
       const r = this.row(collection, id);
-      return r !== null && (category == null || r['category'] === category);
+      return r !== null && (category == null || (category === 'location' ? isPlaceKind(r['category'] as string) : r['category'] === category));
     });
   }
 
@@ -299,7 +300,7 @@ export class EventChanges extends RecordChanges {
     }
     if (has(change, 'locationId')) {
       const id = change['locationId'];
-      out['locationId'] = typeof id === 'string' && entries.get(id)?.['category'] === 'location' ? id : null;
+      out['locationId'] = typeof id === 'string' && isPlaceKind(entries.get(id)?.['category'] as string) ? id : null;
     }
     if (has(change, 'characters')) {
       const seen = new Set<string>();

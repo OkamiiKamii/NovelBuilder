@@ -180,6 +180,7 @@ export function SystemScreen({ systemId, tab, sheetId, itemId = null }: { system
         <GroupEditor
           sys={sys}
           system={system}
+          model={model}
           id={g.id}
           onRemove={(box) =>
             remove(box.itemIds, box.removeWhat, (c) => {

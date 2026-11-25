@@ -279,7 +279,7 @@ export function registryRecord(at: ToolAt, category: Category, entry: Entry): Re
     notesLabel: 'Private notes',
     note:
       `This is a record in World under ${category.name}. Its links, canon facts and where the manuscript ` +
-      'mentions it are on its World page; fields are added, renamed or removed under “Categories & fields” there.',
+      'mentions it are on its World page; fields are added, renamed or removed under “Types & fields” there.',
     saveName: (v) => (dartTrim(v).length === 0 ? null : (c) => void c.updateEntry(entry.id, { name: v })),
     saveSummary: (v) => (c) => void c.updateEntry(entry.id, { summary: v }),
     saveNotes: (v) => (c) => void c.updateEntry(entry.id, { notes: v }),

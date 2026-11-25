@@ -1,11 +1,11 @@
-// CATEGORIES & FIELDS (FEATURES.md #212–#214, #216–#218): where the novel's kinds of record and their field sets are
-// shaped. Every change is to structure only: no entry and no value an author wrote is ever deleted, and a removed field
-// is archived and can be brought back. Custom categories archive and restore; built-ins cannot be archived. The page
-// shows a chooser of the categories (each with its count), "New category" and "Or start from a preset…", the chosen
-// category's editor (its name, what one of them is, its colour, "Show in the knowledge graph", "Save X as a template";
-// its live fields, each a row; "Add a field"; the views' settings, kindUses.ts; the archived fields with Restore;
-// archive or restore the category), then Templates (save all categories, add from a built-in or saved one, the saved
-// ones with Delete).
+// TYPES & FIELDS (FEATURES.md #212–#214, #216–#218): where the novel's kinds of record (its types) and their field sets
+// are shaped. Every change is to structure only: no entry and no value an author wrote is ever deleted, and a removed
+// field is archived and can be brought back. Custom types archive and restore; built-ins cannot be archived. The page is
+// one list of the types (In use, Not used yet, Archived; each with its count), "Make a new type" and "Start from a
+// preset…"; a type opens as a pop-up (its name, what one of them is called, its colour, its live fields as one-line
+// rows, "Add a field", the archived fields with Restore, and under "More options" the knowledge-graph switch, "Save as
+// a template" and the views' settings, kindUses.ts; archive or restore the type); a field opens as a smaller pop-up.
+// Then Templates (save all types, add from a built-in or saved one, the saved ones with Delete).
 //
 // The pure parts of flutter_app/lib/features/codex/kinds_page.dart. A press is returned as a change to run inside
 // CodexChanges (`(c) => …`); templates go through TemplateStore (templates.ts). Changes to a field list are made
@@ -16,7 +16,7 @@ import { plural } from '../../desk/format';
 import { localeCompare } from '../../exchange/collation';
 import type { JsonMap } from '../../json';
 import { dartSort } from '../../manuscript/dartSort';
-import { type Category, type FieldDef, type FieldType, fieldTypeLabel, fieldTypes } from '../../records/category';
+import { type Category, type FieldDef, type FieldType, fieldKindWords, fieldTypeLabel, fieldTypes } from '../../records/category';
 import { dartDoubleToString, dartNumTryParse } from '../../records/dartNum';
 import type { Entry } from '../../records/entry';
 import { maps } from '../../records/jsonRecord';
@@ -27,21 +27,43 @@ import { templateLicenseLabel, templateLicenseOf } from '../templates';
 import type { TypePreset } from '../typePresets';
 
 export const kindsWords = {
-  title: 'Categories & fields',
+  title: 'Types & fields',
   noNovel: 'No novel open',
-  noNovelMessage: 'Categories belong to a novel. Open one from the Library.',
+  noNovelMessage: 'Types belong to a novel. Open one from the Library.',
   goToLibrary: 'Go to Library',
   backToWorld: 'The world',
   backToWorldPath: '/organize/world',
-  category: 'Category',
-  newCategory: 'New category',
+  category: 'Type',
+  newCategory: 'New type',
   newCategoryHint: 'Kingdoms',
-  addCategory: 'Add category',
-  fromPreset: 'Or start from a preset…',
-  fromPresetTooltip: 'Start a kind of record from a preset',
-  categoryName: 'Category name',
-  singular: 'One of them is a…',
+  addCategory: 'Make it',
+  makeType: 'Make a new type',
+  fromPreset: 'Start from a preset…',
+  fromPresetTooltip: 'Start a type from a preset',
+  categoryName: 'Name',
+  singular: 'One of them is called',
   colour: 'Colour',
+  inUse: 'In use',
+  notUsed: 'Not used yet',
+  archivedTypes: 'Archived',
+  noEntries: 'No entries',
+  fields: 'Fields',
+  moreOptions: 'More options',
+  saveAsTemplate: 'Save as a template',
+  whatKind: 'What kind?',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
+  archiveType: 'Archive this type',
+  restoreType: 'Restore this type',
+  archiveField: 'Archive',
+  archiveFieldAsk: (name: string) => ({
+    title: `Archive ${name}?`,
+    message: `“${name}” is hidden from its entries. What you wrote in it is kept, and comes back if you restore it.`,
+  }),
+  archiveTypeAsk: (name: string, entries: string) => ({
+    title: `Archive ${name}?`,
+    message: `“${name}” is hidden from “New entry”. Its ${entries} kept, and it can be restored.`,
+  }),
   characterCaption:
     'The fields every character shares: offered on every profile, under Details. Fields for one character alone are ' +
     'added on their profile.',
@@ -67,10 +89,10 @@ export const kindsWords = {
   // Templates.
   templates: 'Templates',
   templateName: 'Template name',
-  templateNameHint: 'Save all categories & fields as a template…',
+  templateNameHint: 'Save all types & fields as a template…',
   saveTemplate: 'Save template',
-  addFromTemplate: 'Add categories and fields from a template…',
-  addFromTemplateTooltip: 'Add categories and fields from a template',
+  addFromTemplate: 'Add types and fields from a template…',
+  addFromTemplateTooltip: 'Add types and fields from a template',
   builtIn: 'Built in',
   yours: 'Yours',
   yourTemplates: 'Your templates',
@@ -96,6 +118,25 @@ export function chosenKind(kinds: readonly Category[], key: string | null): Cate
 /** How many entries a category holds. */
 export function entryCount(entries: readonly Entry[], kind: Category): number {
   return entries.filter((e) => e.category === kind.key).length;
+}
+
+export type KindRow = { kind: Category; count: number; line: string };
+
+/** The types as the page lists them: those with entries, those without, then the archived ones; each in the order
+ * given, with its line ("9 entries", "No entries"). */
+export function kindGroups(kinds: readonly Category[], entries: readonly Entry[]): { inUse: KindRow[]; notUsed: KindRow[]; archived: KindRow[] } {
+  const out = { inUse: [] as KindRow[], notUsed: [] as KindRow[], archived: [] as KindRow[] };
+  for (const kind of kinds) {
+    const count = entryCount(entries, kind);
+    const row = { kind, count, line: count === 0 ? kindsWords.noEntries : plural(count, 'entry', 'entries') };
+    (kind.archived ? out.archived : count > 0 ? out.inUse : out.notUsed).push(row);
+  }
+  return out;
+}
+
+/** A field's one line on a type's pop-up: what it holds, in plain words. */
+export function fieldLine(def: FieldDef): string {
+  return fieldKindWords[def.type ?? 'text'];
 }
 
 /** A category in the chooser: "Places · 4 entries", or "· archived". */
