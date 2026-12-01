@@ -3,34 +3,6 @@
 
 import { type Novel, type NovelStatus, novelStatuses } from './novel';
 
-/** The filter chips of the Library (DESIGN.md, the owner's mock-ups). */
-export const libraryFilters = [
-  { key: 'all', label: 'All' },
-  { key: 'ongoing', label: 'Ongoing' },
-  { key: 'completed', label: 'Completed' },
-  { key: 'on-hold', label: 'On Hold' },
-  { key: 'archived', label: 'Archived' },
-] as const;
-
-export type LibraryFilter = (typeof libraryFilters)[number]['key'];
-
-const ongoing: ReadonlySet<NovelStatus> = new Set(['planning', 'drafting', 'revising']);
-
-export function passesFilter(novel: Novel, filter: LibraryFilter): boolean {
-  if (filter === 'archived') return novel.archived;
-  if (novel.archived) return false;
-  switch (filter) {
-    case 'all':
-      return true;
-    case 'ongoing':
-      return ongoing.has(novel.status);
-    case 'completed':
-      return novel.status === 'complete';
-    case 'on-hold':
-      return novel.status === 'on-hold';
-  }
-}
-
 /** The Library's stage chips: every live novel, one stage, or the archive. */
 export type StageFilter = 'all' | NovelStatus | 'archived';
 

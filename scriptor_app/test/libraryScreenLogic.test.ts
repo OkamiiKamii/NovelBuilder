@@ -2,7 +2,7 @@ import { openLibrary } from '../src/data/library';
 import { addSampleNovelOnFirstStart } from '../src/data/sampleNovel';
 import { recentActivity } from '../src/domain/activity';
 import { setIdGenerator } from '../src/domain/ids';
-import { inCollection, matchesSearch, passesFilter, progressOf, readingTime, sortNovels } from '../src/domain/libraryView';
+import { inCollection, matchesSearch, progressOf, readingTime, sortNovels } from '../src/domain/libraryView';
 import { Novel, normalizeNovelDetails } from '../src/domain/novel';
 import { foreignReferences } from '../src/domain/snapshot/copy';
 import { levelForXp, rankForLevel, writerRank, xpForLevel } from '../src/domain/writerRank';
@@ -105,20 +105,6 @@ describe('the writer rank', () => {
 
 describe('library views', () => {
   const n = (fields: Record<string, unknown>) => new Novel({ id: String(fields['id'] ?? 'x'), title: 'T', ...fields });
-
-  it('filter by status, archived ones only under Archived', () => {
-    const draft = n({ status: 'drafting' });
-    const idea = n({ status: 'planning' });
-    const done = n({ status: 'complete' });
-    const held = n({ status: 'on-hold' });
-    const gone = n({ status: 'drafting', archived: true });
-    const all = [draft, idea, done, held, gone];
-    expect(all.filter((x) => passesFilter(x, 'all'))).toHaveLength(4);
-    expect(all.filter((x) => passesFilter(x, 'ongoing'))).toEqual([draft, idea]);
-    expect(all.filter((x) => passesFilter(x, 'completed'))).toEqual([done]);
-    expect(all.filter((x) => passesFilter(x, 'on-hold'))).toEqual([held]);
-    expect(all.filter((x) => passesFilter(x, 'archived'))).toEqual([gone]);
-  });
 
   it('search every word, ignoring case and accents', () => {
     const book = n({ title: 'The Élan of Vell', primaryGenre: 'Fantasy', synopsis: 'A drowned road.' });
