@@ -47,7 +47,7 @@ export function ShelfView({
           <LinearGradient colors={['#4A3510', '#2A1E08', '#120D04']} style={styles.board} />
         </View>
       ))}
-      <Text style={styles.caption}>Each book stands as thick as it is written.</Text>
+      <Text style={styles.caption}>Tap a book to open it. Press and hold for its menu.</Text>
     </View>
   );
 }

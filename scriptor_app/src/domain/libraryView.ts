@@ -1,7 +1,7 @@
 // What the Library shows: filters by status, collections, search and order. Pure functions over the novels' details
 // and their counts, so they are tested without a screen.
 
-import type { Novel, NovelStatus } from './novel';
+import { type Novel, type NovelStatus, novelStatuses } from './novel';
 
 /** The filter chips of the Library (DESIGN.md, the owner's mock-ups). */
 export const libraryFilters = [
@@ -29,6 +29,52 @@ export function passesFilter(novel: Novel, filter: LibraryFilter): boolean {
     case 'on-hold':
       return novel.status === 'on-hold';
   }
+}
+
+/** The Library's stage chips: every live novel, one stage, or the archive. */
+export type StageFilter = 'all' | NovelStatus | 'archived';
+
+/** "All 8 · Planning 7 · Revising 1": All first, then only the stages that hold a novel, then Archived when used.
+ * Counts leave archived novels out. */
+export function stageChips(novels: readonly Novel[]): { key: StageFilter; label: string; count: number }[] {
+  const live = novels.filter((n) => !n.archived);
+  const chips: { key: StageFilter; label: string; count: number }[] = [{ key: 'all', label: 'All', count: live.length }];
+  for (const s of novelStatuses) {
+    const count = live.filter((n) => n.status === s.key).length;
+    if (count > 0) chips.push({ key: s.key, label: s.label, count });
+  }
+  if (live.length < novels.length) chips.push({ key: 'archived', label: 'Archived', count: novels.length - live.length });
+  return chips;
+}
+
+export function passesStage(novel: Novel, key: StageFilter): boolean {
+  if (key === 'archived') return novel.archived;
+  if (novel.archived) return false;
+  return key === 'all' || novel.status === key;
+}
+
+/** The chosen chip, or All when it is gone (the last novel left that stage). */
+export function stageStillShown(key: StageFilter, chips: readonly { key: StageFilter }[]): StageFilter {
+  return chips.some((c) => c.key === key) ? key : 'all';
+}
+
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A card's line: "Opened 5 min ago", "Opened yesterday", "Opened 12 Mar" (with the year when not this year). */
+export function openedLabel(lastOpenedAt: number | null, now: number): string {
+  if (lastOpenedAt === null) return 'Not opened yet';
+  const minutes = Math.floor((now - lastOpenedAt) / 60000);
+  if (minutes < 1) return 'Opened just now';
+  if (minutes < 60) return `Opened ${minutes} min ago`;
+  const then = new Date(lastOpenedAt);
+  const today = new Date(now);
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(today) - midnight(then)) / 86400000);
+  if (days === 0) return `Opened ${Math.floor(minutes / 60)} h ago`;
+  if (days === 1) return 'Opened yesterday';
+  if (days < 7) return `Opened ${days} days ago`;
+  const year = then.getFullYear() === today.getFullYear() ? '' : ` ${then.getFullYear()}`;
+  return `Opened ${then.getDate()} ${months[then.getMonth()]}${year}`;
 }
 
 /** A collection the writer made, by name, holding novels by id. Kept on this device (settings). */
@@ -76,6 +122,7 @@ export function matchesSearch(novel: Novel, query: string): boolean {
 }
 
 export const librarySorts = [
+  { key: 'recent', label: 'Recent' },
   { key: 'edited', label: 'Last edited' },
   { key: 'opened', label: 'Last opened' },
   { key: 'title', label: 'Title' },
@@ -85,10 +132,14 @@ export const librarySorts = [
 
 export type LibrarySort = (typeof librarySorts)[number]['key'];
 
+export const defaultLibrarySort: LibrarySort = 'recent';
+
 /** Pinned books always come first, then the chosen order. */
 export function sortNovels(novels: readonly Novel[], sort: LibrarySort, wordsOf: (id: string) => number): Novel[] {
   const by = (n: Novel): number | string => {
     switch (sort) {
+      case 'recent':
+        return -Math.max(n.lastOpenedAt ?? 0, n.updatedAt);
       case 'edited':
         return -n.updatedAt;
       case 'opened':
@@ -107,7 +158,9 @@ export function sortNovels(novels: readonly Novel[], sort: LibrarySort, wordsOf:
     const y = by(b);
     if (x < y) return -1;
     if (x > y) return 1;
-    return fold(a.title) < fold(b.title) ? -1 : 1;
+    const s = fold(a.title);
+    const t = fold(b.title);
+    return s < t ? -1 : s > t ? 1 : 0;
   });
 }
 

@@ -1,7 +1,8 @@
-// THE LIBRARY (FEATURES.md section 4, laid out as the owner's mock-up): search and status filters, the four action
-// tiles, the novels as cards or a list, collections, and on wide screens the Library Overview and Quick Actions beside
-// them (the Overview below them on a phone). It stands outside every novel, so the areas' bar is not shown here and
-// Settings opens from its top row; each novel's Recent Activity is in its Analytics (owner, 2026-11-19).
+// THE LIBRARY (FEATURES.md section 4, laid out as the Library mock-up): a slim title row with search and a menu, the
+// Continue strip, stage chips, one row for the order and the view, then the novels as cards, a list or a shelf; a gold
+// "New" button floats over them. The menu (...) holds backups, templates, collections, the daily habit and help; on wide
+// screens the Library Overview and Quick Actions stand beside the novels. It stands outside every novel, so the areas'
+// bar is not shown here; each novel's Recent Activity is in its Analytics (owner, 2026-11-19).
 
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
@@ -17,39 +18,49 @@ import { openNovelSettingKey } from '../../data/settingsStore';
 import { requestEnd } from '../write/pendingFind';
 import { startWritingSprint } from '../write/Sprint';
 import { allowReminders, planReminders } from '../reminders';
-import { reminderLabel, reminderSetting } from '../../domain/goals/reminder';
+import { reminderLabel, reminderSetting, type ReminderTime } from '../../domain/goals/reminder';
 import { lastNodeSetting } from '../write/WriteScreen';
 import {
   type CollectionKey,
   inCollection,
-  type LibraryFilter,
-  libraryFilters,
+  defaultLibrarySort,
   type LibrarySort,
   librarySorts,
   matchesSearch,
-  passesFilter,
+  passesStage,
   readingTime,
+  type StageFilter,
+  stageChips,
+  stageStillShown,
   sortNovels,
   wantsFirstBook,
 } from '../../domain/libraryView';
 import type { Novel } from '../../domain/novel';
-import { ActionSheet, ConfirmDelete, PromptSheet, type SheetAction } from '../dialogs';
-import { Brand } from '../frame';
-import { AreaTools } from '../search/AreaTools';
+import { ActionSheet, ConfirmDelete, PromptSheet, Sheet, type SheetAction } from '../dialogs';
+import { openSearch, openTutorial } from '../search/opener';
 import { Chip, GoldButton, Icon, type IconName, IconButton, Muted, Panel, SectionTitle } from '../kit';
 import { EmptyState } from '../states';
 import { useLibrary, useLibraryRevision } from '../LibraryContext';
-import { colors, fonts, glow, radius, sizeClassOf, space, tints } from '../theme';
+import { colors, fonts, radius, sizeClassOf, space, tints } from '../theme';
 import { useToast } from '../toast';
 import { BackupSheet, CollectionPicker, ImportSheet, TemplatesSheet } from './LibrarySheets';
 import { FirstBook } from './FirstBook';
-import { PickUp, pickUpPlace } from './PickUp';
+import { ContinueStrip, DailyHabit, pickUpPlace } from './PickUp';
 import { ShelfView } from './ShelfView';
 import { NovelCard, NovelRow } from './NovelCard';
 import { NovelForm, type NovelFormResult } from './NovelForm';
 
+type LibraryView = 'grid' | 'list' | 'shelf';
+const views: { key: LibraryView; icon: IconName; label: string }[] = [
+  { key: 'grid', icon: 'view-grid', label: 'Show as cards' },
+  { key: 'list', icon: 'format-list-bulleted', label: 'Show as a list' },
+  { key: 'shelf', icon: 'bookshelf', label: 'Show on a shelf' },
+];
+const holdHint = 'Tap a book to open it. Press and hold for its menu.';
 const viewSetting = 'library.view';
 const authorSetting = 'library.lastAuthor';
+
+const clock = () => Date.now();
 
 function message(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
@@ -66,10 +77,11 @@ export function LibraryScreen() {
   const phone = size === 'compact';
 
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<LibraryFilter>('all');
+  const [searching, setSearching] = useState(false);
+  const [stage, setStage] = useState<StageFilter>('all');
   const [collection, setCollection] = useState<CollectionKey | null>(null);
-  const [sort, setSort] = useState<LibrarySort>('edited');
-  const [view, setViewState] = useState<'grid' | 'list' | 'shelf'>(() => {
+  const [sort, setSort] = useState<LibrarySort>(defaultLibrarySort);
+  const [view, setViewState] = useState<LibraryView>(() => {
     const v = lib.settings.read(viewSetting);
     return v === 'list' || v === 'shelf' ? v : 'grid';
   });
@@ -88,6 +100,11 @@ export function LibraryScreen() {
   const [backupsOpen, setBackupsOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [collectionsOpen, setCollectionsOpen] = useState(false);
+  const [habitOpen, setHabitOpen] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false);
   const [collectFor, setCollectFor] = useState<Novel | null>(null);
   const [naming, setNaming] = useState<{ id: string | null; name: string; thenAdd?: string } | null>(null);
   const [collectionMenu, setCollectionMenu] = useState<{ id: string; name: string } | null>(null);
@@ -102,26 +119,41 @@ export function LibraryScreen() {
       custom: lib.collections.list(),
       restorePoints: lib.restorePoints.list(),
       pickUp: pickUpPlace(lib, novels),
+      now: clock(),
     };
     // revision: read again after every write.
   }, [lib, revision]);
 
   const wordsOf = useCallback((id: string) => data.stats.get(id)?.words ?? 0, [data.stats]);
-  const active = data.novels.filter((n) => !n.archived);
-  const shown = sortNovels(
-    data.novels.filter(
-      (n) =>
-        passesFilter(n, filter) && matchesSearch(n, query) && (collection === null || inCollection(n, collection, data.custom)),
-    ),
-    sort,
-    wordsOf,
-  );
-  const totals = active.reduce(
-    (t, n) => ({ words: t.words + wordsOf(n.id), chapters: t.chapters + (data.stats.get(n.id)?.chapters ?? 0) }),
-    { words: 0, chapters: 0 },
+  const active = useMemo(() => data.novels.filter((n) => !n.archived), [data.novels]);
+  const chips = useMemo(() => stageChips(data.novels), [data.novels]);
+  // The chosen chip is dropped for All when its last novel leaves that stage.
+  const stageNow = stageStillShown(stage, chips);
+  // Really reset it, so a later Undo cannot bring back a filter the writer no longer sees.
+  if (stageNow !== stage) setStage(stageNow);
+  const shown = useMemo(
+    () =>
+      sortNovels(
+        data.novels.filter(
+          (n) =>
+            passesStage(n, stageNow) && matchesSearch(n, query) && (collection === null || inCollection(n, collection, data.custom)),
+        ),
+        sort,
+        wordsOf,
+      ),
+    [data, stageNow, query, collection, sort, wordsOf],
   );
 
-  const setView = (v: 'grid' | 'list' | 'shelf') => {
+  const totals = useMemo(
+    () =>
+      active.reduce(
+        (t, n) => ({ words: t.words + wordsOf(n.id), chapters: t.chapters + (data.stats.get(n.id)?.chapters ?? 0) }),
+        { words: 0, chapters: 0 },
+      ),
+    [active, wordsOf, data.stats],
+  );
+
+  const setView = (v: LibraryView) => {
     setViewState(v);
     lib.saves.saveNow(`setting:${viewSetting}`, () => lib.settings.write(viewSetting, v));
   };
@@ -222,6 +254,7 @@ export function LibraryScreen() {
       hidden: n.isReviewCopy || !(n.status === 'planning' || n.status === 'on-hold'),
     },
     { label: n.status === 'complete' ? 'View' : 'Continue', icon: 'play-circle-outline', onPress: () => openNovel(n) },
+    { label: 'Numbers', icon: 'chart-bar', onPress: () => openNovel(n, null, '/analytics') },
     { label: 'Edit details', icon: 'pencil-outline', onPress: () => setForm({ editing: n, setupFrom: null }), hidden: n.isReviewCopy },
     {
       label: n.pinned ? 'Remove from Favorites' : 'Add to Favorites',
@@ -263,22 +296,52 @@ export function LibraryScreen() {
   // No rail in the Library: only the side column on wide screens takes width from the novels.
   const mainWidth = width - (size === 'expanded' ? 320 : 0);
   const gutter = phone ? space.md : space.lg;
-  // As many columns as hold a card of at least 170 (its title, progress and Continue need that), two to four.
+  // As many columns as hold a card of at least 170, two to four.
   const columns = Math.max(2, Math.min(4, Math.floor((mainWidth - gutter * 2 + space.md) / (170 + space.md))));
-  // The four action tiles stand in one row when each can be 190 wide, else two by two.
-  const twoByTwo = mainWidth - gutter * 2 < 4 * 190 + 3 * space.md;
   const cardWidth = Math.floor((mainWidth - gutter * 2 - space.md * (columns - 1)) / columns);
 
+  const remind = (time: ReminderTime | null) => {
+    void (async () => {
+      if (time !== null && !(await allowReminders())) {
+        toast('Notifications are off for Scriptor. Turn them on in Android’s settings to get the nudge.', { error: true });
+        return;
+      }
+      lib.saves.saveNow(`setting:${reminderSetting}`, () => {
+        lib.settings.write(reminderSetting, time);
+        lib.novels.touchSettings();
+      });
+      await planReminders(lib);
+      toast(time ? `A nudge each day at ${reminderLabel(time)}, never on a day you have written.` : 'No more daily nudge.');
+    })();
+  };
+  const pledge = (words: number) => {
+    if (!data.pickUp) return;
+    if (attempt(() => lib.manuscript.setWordGoal(data.pickUp!.novel.id, 'daily', words), 'The goal could not be saved')) {
+      toast(`Today's goal: ${words.toLocaleString('en-US')} words. The ring on Write fills as you write.`);
+    }
+  };
+  const newNovel = () => setForm({ editing: null, setupFrom: null });
+  const showSearch = searching || query !== '';
+  const sortLabel = librarySorts.find((s) => s.key === sort)?.label;
+
   const header = (
-    <View style={{ paddingTop: insets.top + (phone ? space.md : space.lg) }}>
-      <View style={[styles.phoneTop, styles.phoneTopRow]}>
-        <View style={styles.flex}>
-          <Brand />
-        </View>
-        <AreaTools />
-        <IconButton icon="cog-outline" label="Settings" onPress={() => router.navigate('/settings')} color={colors.muted} />
+    <View style={{ paddingTop: insets.top + space.sm }}>
+      <View style={styles.titleRow}>
+        <Text style={styles.heading} accessibilityRole="header">
+          Library
+        </Text>
+        <IconButton
+          icon={showSearch ? 'close' : 'magnify'}
+          label={showSearch ? 'Close search' : 'Search novels'}
+          onPress={() => {
+            setQuery('');
+            setSearching(!showSearch);
+          }}
+          color={colors.gold}
+        />
+        <IconButton icon="dots-horizontal" label="Library menu" onPress={() => setMoreOpen(true)} />
       </View>
-      <View style={[styles.searchRow, phone && styles.searchRowPhone]}>
+      {showSearch && (
         <View style={styles.search}>
           <Icon name="magnify" size={22} color={colors.muted} />
           <TextInput
@@ -290,36 +353,11 @@ export function LibraryScreen() {
             accessibilityLabel="Search your novels"
             style={styles.searchInput}
             returnKeyType="search"
+            autoFocus
           />
           {query.length > 0 && <IconButton icon="close" label="Clear search" onPress={() => setQuery('')} size={18} color={colors.muted} />}
         </View>
-        <IconButton icon="sort" label={`Sort: ${librarySorts.find((s) => s.key === sort)?.label}`} onPress={() => setSortOpen(true)} bordered color={colors.gold} />
-        <View style={styles.viewToggle}>
-          <IconButton icon="view-grid" label="Show as cards" onPress={() => setView('grid')} color={view === 'grid' ? colors.gold : colors.muted} />
-          <IconButton icon="format-list-bulleted" label="Show as a list" onPress={() => setView('list')} color={view === 'list' ? colors.gold : colors.muted} />
-          <IconButton icon="bookshelf" label="Show on a shelf" onPress={() => setView('shelf')} color={view === 'shelf' ? colors.gold : colors.muted} />
-        </View>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {libraryFilters.map((f) => (
-          <Chip key={f.key} label={f.label} selected={filter === f.key} onPress={() => setFilter(f.key)} />
-        ))}
-      </ScrollView>
-
-      <View style={styles.titleRow}>
-        <View style={styles.flex}>
-          <Text style={styles.myNovels} accessibilityRole="header">
-            MY NOVELS
-          </Text>
-          <Muted>Manage and continue your stories</Muted>
-        </View>
-        {!phone && (
-          <Text style={styles.totals}>
-            {active.length} {active.length === 1 ? 'Novel' : 'Novels'} · {totals.chapters.toLocaleString('en-US')} Chapters ·{' '}
-            {totals.words.toLocaleString('en-US')} Words
-          </Text>
-        )}
-      </View>
+      )}
 
       {query === '' && wantsFirstBook(data.novels) ? (
         <FirstBook
@@ -336,9 +374,8 @@ export function LibraryScreen() {
           }
         />
       ) : data.pickUp && query === '' && (
-        <PickUp
+        <ContinueStrip
           place={data.pickUp}
-          wide={!phone}
           onContinue={() => {
             const { novel, chapter } = data.pickUp!;
             requestEnd(chapter.id);
@@ -350,42 +387,47 @@ export function LibraryScreen() {
             openNovel(novel, chapter.id);
             startWritingSprint(lib, 15);
           }}
-          onRemind={(time) => {
-            void (async () => {
-              if (time !== null && !(await allowReminders())) {
-                toast('Notifications are off for Scriptor. Turn them on in Android’s settings to get the nudge.', { error: true });
-                return;
-              }
-              lib.saves.saveNow(`setting:${reminderSetting}`, () => {
-                lib.settings.write(reminderSetting, time);
-                lib.novels.touchSettings();
-              });
-              await planReminders(lib);
-              toast(time ? `A nudge each day at ${reminderLabel(time)}, never on a day you have written.` : 'No more daily nudge.');
-            })();
-          }}
-          onPledge={(words) => {
-            const { novel } = data.pickUp!;
-            if (attempt(() => lib.manuscript.setWordGoal(novel.id, 'daily', words), 'The goal could not be saved')) {
-              toast(`Today's goal: ${words.toLocaleString('en-US')} words. The ring on Write fills as you write.`);
-            }
-          }}
         />
       )}
 
-      <View style={[styles.tiles, twoByTwo && styles.tilesPhone]}>
-        <ActionTile icon="file-document-edit-outline" title="New Novel" subtitle="Start a new story" strong onPress={() => setForm({ editing: null, setupFrom: null })} half={twoByTwo} />
-        <ActionTile icon="download-outline" title="Import" subtitle="Import from file" onPress={importFile} half={twoByTwo} />
-        <ActionTile icon="cloud-upload-outline" title="Backup" subtitle="Save or restore" onPress={() => setBackupsOpen(true)} half={twoByTwo} />
-        <ActionTile icon="view-dashboard-outline" title="Templates" subtitle="Use a template" onPress={() => setTemplatesOpen(true)} half={twoByTwo} />
-      </View>
-
-      {collection && (
-        <View style={styles.showing}>
-          <Icon name="filter-variant" size={18} color={colors.sky} />
-          <Text style={styles.showingText}>Showing: {collectionTiles.find((t) => sameKey(collection, t.key))?.label}</Text>
-          <IconButton icon="close" label="Show every novel" onPress={() => setCollection(null)} size={18} color={colors.sky} />
-        </View>
+      {data.novels.length > 0 && (
+        <>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipsScroll}>
+            {chips.map((c) => (
+              <Chip key={c.key} label={`${c.label} ${c.count}`} selected={stageNow === c.key} onPress={() => setStage(c.key)} />
+            ))}
+          </ScrollView>
+          {collection && (
+            <View style={styles.showing}>
+              <Icon name="filter-variant" size={18} color={colors.sky} />
+              <Text style={styles.showingText}>Collection: {collectionTiles.find((t) => sameKey(collection, t.key))?.label}</Text>
+              <IconButton icon="close" label="Show every novel" onPress={() => setCollection(null)} size={18} color={colors.sky} />
+            </View>
+          )}
+          <View style={styles.controls}>
+            <Text style={styles.count} numberOfLines={1}>
+              {shown.length} {shown.length === 1 ? 'novel' : 'novels'}
+            </Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Sort novels: ${sortLabel}`} onPress={() => setSortOpen(true)} style={styles.sort}>
+              <Text style={styles.sortText}>{sortLabel}</Text>
+              <Icon name="menu-down" size={20} color={colors.muted} />
+            </Pressable>
+            <View style={styles.segments} accessibilityRole="radiogroup">
+              {views.map((v) => (
+                <Pressable
+                  key={v.key}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: view === v.key }}
+                  accessibilityLabel={v.label}
+                  onPress={() => setView(v.key)}
+                  style={[styles.segment, view === v.key && styles.segmentOn]}
+                >
+                  <Icon name={v.icon} size={20} color={view === v.key ? colors.gold : colors.muted} />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </>
       )}
     </View>
   );
@@ -396,7 +438,7 @@ export function LibraryScreen() {
         icon="book-plus-outline"
         title="Your library is empty"
         message="Start your first novel, or import a backup from Scriptor or Novel Builder."
-        action={<GoldButton label="New Novel" icon="plus" onPress={() => setForm({ editing: null, setupFrom: null })} style={styles.emptyButton} />}
+        action={<GoldButton label="New Novel" icon="plus" onPress={newNovel} style={styles.emptyButton} />}
       />
     ) : shown.length === 0 ? (
       <EmptyState
@@ -408,7 +450,8 @@ export function LibraryScreen() {
             label="Clear search and filters"
             onPress={() => {
               setQuery('');
-              setFilter('all');
+              setStage('all');
+              setSearching(false);
               setCollection(null);
             }}
             style={styles.emptyButton}
@@ -416,72 +459,77 @@ export function LibraryScreen() {
         }
       />
     ) : view === 'grid' ? (
-      <View style={styles.grid}>
-        {shown.map((n) => (
-          <NovelCard
-            key={n.id}
-            novel={n}
-            stats={data.stats.get(n.id)}
-            width={cardWidth}
-            onContinue={() => openNovel(n)}
-            onMenu={() => setMenuFor(n)}
-            onStats={() => openNovel(n, null, '/analytics')}
-          />
-        ))}
-      </View>
+      <>
+        <View style={styles.grid}>
+          {shown.map((n) => (
+            <NovelCard
+              key={n.id}
+              novel={n}
+              stats={data.stats.get(n.id)}
+              width={cardWidth}
+              now={data.now}
+              onOpen={() => openNovel(n)}
+              onMenu={() => setMenuFor(n)}
+            />
+          ))}
+        </View>
+        <Text style={styles.hint}>{holdHint}</Text>
+      </>
     ) : view === 'shelf' ? (
       <ShelfView novels={shown} stats={data.stats} onOpen={(n) => openNovel(n)} onMenu={(n) => setMenuFor(n)} />
     ) : (
-      <View style={styles.list}>
-        {shown.map((n) => (
-          <NovelRow key={n.id} novel={n} stats={data.stats.get(n.id)} onContinue={() => openNovel(n)} onMenu={() => setMenuFor(n)} />
-        ))}
-      </View>
+      <>
+        <View style={styles.list}>
+          {shown.map((n) => (
+            <NovelRow key={n.id} novel={n} stats={data.stats.get(n.id)} now={data.now} onOpen={() => openNovel(n)} onMenu={() => setMenuFor(n)} />
+          ))}
+        </View>
+        <Text style={styles.hint}>{holdHint}</Text>
+      </>
     );
 
-  const collectionsBlock = (
-    <Panel style={styles.block}>
-      <SectionTitle icon="layers-triple-outline" title="Collections" />
-      <ScrollView
-        horizontal={!phone}
-        scrollEnabled={!phone}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.collections, phone && styles.collectionsPhone]}
-      >
-        {collectionTiles.map((t) => (
-          <Pressable
-            key={t.key.kind === 'custom' ? t.key.id : t.key.kind}
-            accessibilityRole="button"
-            accessibilityState={{ selected: sameKey(collection, t.key) }}
-            accessibilityLabel={`${t.label}, ${t.count} ${t.count === 1 ? 'novel' : 'novels'}`}
-            onPress={() => setCollection(sameKey(collection, t.key) ? null : t.key)}
-            onLongPress={() => t.key.kind === 'custom' && setCollectionMenu({ id: t.key.id, name: t.label })}
-            style={[styles.collection, phone && styles.collectionPhone, sameKey(collection, t.key) && styles.collectionOn]}
-          >
-            <Icon name={t.icon} size={26} color={t.color} />
-            <View style={styles.collectionText}>
-              <Text style={styles.collectionName} numberOfLines={1}>
-                {t.label}
-              </Text>
-              <Muted>
-                ({t.count} {t.count === 1 ? 'Novel' : 'Novels'})
-              </Muted>
-            </View>
-          </Pressable>
-        ))}
+  const collectionsList = (
+    <>
+      {collectionTiles.map((t) => (
         <Pressable
+          key={t.key.kind === 'custom' ? t.key.id : t.key.kind}
           accessibilityRole="button"
-          onPress={() => setNaming({ id: null, name: '' })}
-          style={[styles.collection, phone && styles.collectionPhone, styles.collectionNew]}
+          accessibilityState={{ selected: sameKey(collection, t.key) }}
+          accessibilityLabel={`${t.label}, ${t.count} ${t.count === 1 ? 'novel' : 'novels'}${t.key.kind === 'custom' ? '. Hold to rename or remove.' : ''}`}
+          onPress={() => {
+            setCollection(sameKey(collection, t.key) ? null : t.key);
+            setCollectionsOpen(false);
+          }}
+          onLongPress={() => t.key.kind === 'custom' && setCollectionMenu({ id: t.key.id, name: t.label })}
+          style={[styles.collection, sameKey(collection, t.key) && styles.collectionOn]}
         >
-          <Icon name="folder-plus-outline" size={26} color={colors.sky} />
+          <Icon name={t.icon} size={26} color={t.color} />
           <View style={styles.collectionText}>
-            <Text style={styles.collectionName}>Custom Collection</Text>
-            <Muted>Make your own</Muted>
+            <Text style={styles.collectionName} numberOfLines={1}>
+              {t.label}
+            </Text>
+            <Muted>
+              ({t.count} {t.count === 1 ? 'Novel' : 'Novels'})
+            </Muted>
           </View>
         </Pressable>
-      </ScrollView>
-    </Panel>
+      ))}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="New collection"
+        onPress={() => {
+          setCollectionsOpen(false);
+          setNaming({ id: null, name: '' });
+        }}
+        style={[styles.collection, styles.collectionNew]}
+      >
+        <Icon name="folder-plus-outline" size={26} color={colors.sky} />
+        <View style={styles.collectionText}>
+          <Text style={styles.collectionName}>Custom Collection</Text>
+          <Muted>Make your own</Muted>
+        </View>
+      </Pressable>
+    </>
   );
 
   const overview = (
@@ -497,15 +545,15 @@ export function LibraryScreen() {
   const quickActions = (
     <Panel style={styles.block}>
       <SectionTitle icon="lightning-bolt" title="Quick Actions" />
-      <QuickAction icon="file-document-edit-outline" label="Create Novel" onPress={() => setForm({ editing: null, setupFrom: null })} />
+      <QuickAction icon="file-document-edit-outline" label="Create Novel" onPress={newNovel} />
       <QuickAction icon="download-outline" label="Import from File" onPress={importFile} />
       <QuickAction icon="cloud-upload-outline" label="Backups" onPress={() => setBackupsOpen(true)} />
       <QuickAction icon="view-dashboard-outline" label="Manage Templates" onPress={() => setTemplatesOpen(true)} />
     </Panel>
   );
 
-  // No bottom bar in the Library: the page itself keeps clear of the system's navigation.
-  const bottomPad = insets.bottom + space.xl;
+  // No bottom bar in the Library: the page keeps clear of the system's navigation and of the floating New button.
+  const bottomPad = insets.bottom + 96;
 
   return (
     <View style={styles.page}>
@@ -517,8 +565,6 @@ export function LibraryScreen() {
         >
           {header}
           {novelsBlock}
-          {collectionsBlock}
-          {size !== 'expanded' && overview}
         </ScrollView>
         {size === 'expanded' && (
           <ScrollView style={styles.side} contentContainerStyle={{ paddingTop: insets.top + space.lg, paddingBottom: bottomPad }}>
@@ -527,6 +573,13 @@ export function LibraryScreen() {
           </ScrollView>
         )}
       </View>
+      <GoldButton
+        label="New"
+        icon="plus"
+        accessibilityLabel="New: a blank novel, from a template, or import a file"
+        onPress={() => setNewOpen(true)}
+        style={[styles.fab, { right: gutter + (size === 'expanded' ? 320 : 0), bottom: insets.bottom + space.lg }]}
+      />
 
       <NovelForm
         visible={form !== null}
@@ -619,6 +672,44 @@ export function LibraryScreen() {
         }))}
         onClose={() => setSortOpen(false)}
       />
+      <ActionSheet
+        visible={newOpen}
+        title="New"
+        actions={[
+          { label: 'A blank novel', icon: 'file-document-edit-outline', onPress: newNovel },
+          { label: 'From a template', icon: 'view-dashboard-outline', onPress: () => setTemplatesOpen(true) },
+          { label: 'Import a file', icon: 'download-outline', onPress: importFile },
+        ]}
+        onClose={() => setNewOpen(false)}
+      />
+      <ActionSheet
+        visible={moreOpen}
+        title="Library"
+        actions={[
+          { label: 'Backups & restore points', icon: 'cloud-upload-outline', onPress: () => setBackupsOpen(true) },
+          { label: 'Templates', icon: 'view-dashboard-outline', onPress: () => setTemplatesOpen(true) },
+          { label: 'Collections', icon: 'layers-triple-outline', onPress: () => setCollectionsOpen(true) },
+          { label: 'Library overview', icon: 'chart-bar', onPress: () => setOverviewOpen(true) },
+          { label: 'Daily habit', icon: 'calendar-check-outline', onPress: () => setHabitOpen(true) },
+          { label: 'Search everything', icon: 'text-search', onPress: openSearch },
+          { label: 'Help', icon: 'help-circle-outline', onPress: openTutorial },
+          { label: 'Settings', icon: 'cog-outline', onPress: () => router.navigate('/settings') },
+        ]}
+        onClose={() => setMoreOpen(false)}
+      />
+      <Sheet visible={collectionsOpen} onClose={() => setCollectionsOpen(false)} title="Collections">
+        {collectionsList}
+      </Sheet>
+      <Sheet visible={overviewOpen} onClose={() => setOverviewOpen(false)} title="Library overview">
+        {overview}
+      </Sheet>
+      <Sheet visible={habitOpen} onClose={() => setHabitOpen(false)} title="Daily habit">
+        {data.pickUp ? (
+          <DailyHabit place={data.pickUp} onPledge={pledge} onRemind={remind} />
+        ) : (
+          <Muted>Open a novel and write in it first. Its week, goal and daily nudge show here.</Muted>
+        )}
+      </Sheet>
       <CollectionPicker
         novel={collectFor}
         collections={data.custom}
@@ -678,43 +769,6 @@ export function LibraryScreen() {
   );
 }
 
-function ActionTile({
-  icon,
-  title,
-  subtitle,
-  onPress,
-  strong = false,
-  half,
-}: {
-  icon: IconName;
-  title: string;
-  subtitle: string;
-  onPress: () => void;
-  strong?: boolean;
-  half: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${title}: ${subtitle}`}
-      onPress={onPress}
-      style={({ pressed }) => [styles.tile, half && styles.tilePhone, strong && styles.tileStrong, pressed && { opacity: 0.8 }]}
-    >
-      <View style={[styles.tileIcon, strong && styles.tileIconStrong]}>
-        <Icon name={icon} size={26} color={strong ? colors.gold : colors.sky} />
-      </View>
-      <View style={styles.flex}>
-        <Text style={[styles.tileTitle, strong && { color: colors.gold }]} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={styles.tileSub} numberOfLines={2}>
-          {subtitle}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
 function OverviewLine({ icon, text }: { icon: IconName; text: string }) {
   return (
     <View style={styles.overviewLine}>
@@ -738,56 +792,32 @@ const styles = StyleSheet.create({
   columns: { flex: 1, flexDirection: 'row' },
   flex: { flex: 1 },
   side: { width: 320, flexGrow: 0, paddingRight: space.lg, paddingLeft: space.xs },
-  phoneTop: { marginBottom: space.md },
-  phoneTopRow: { flexDirection: 'row', alignItems: 'center' },
-  searchRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  searchRowPhone: { gap: space.xs },
+  titleRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
+  heading: { flex: 1, fontFamily: fonts.display, fontWeight: '600', fontSize: 23, letterSpacing: 0.7, color: colors.text },
   search: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
     minHeight: 48,
     paddingLeft: space.md,
+    marginBottom: space.md,
     borderRadius: radius.chip,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.elevated,
   },
   searchInput: { flex: 1, color: colors.text, fontFamily: fonts.ui, fontSize: 16, paddingVertical: space.sm },
-  viewToggle: { flexDirection: 'row', borderRadius: radius.field, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
-  chips: { gap: space.sm, paddingVertical: space.md },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md, marginTop: space.sm, marginBottom: space.lg },
-  myNovels: { fontFamily: fonts.display, fontSize: 30, letterSpacing: 2, color: colors.text },
-  totals: { fontFamily: fonts.ui, fontSize: 15, color: colors.text },
-  tiles: { flexDirection: 'row', gap: space.md, marginBottom: space.lg },
-  tilesPhone: { flexWrap: 'wrap' },
-  tile: {
-    flex: 1,
-    minWidth: 150,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.md,
-    borderRadius: radius.panel,
-    borderWidth: 1,
-    borderColor: colors.edge,
-    backgroundColor: tints.panel,
-    boxShadow: glow.sky,
-  },
-  tilePhone: { flexBasis: '45%' },
-  tileStrong: { borderColor: colors.gold, boxShadow: glow.gold },
-  tileIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.field,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#0E2230',
-  },
-  tileIconStrong: { backgroundColor: '#2A2210' },
-  tileTitle: { fontFamily: fonts.ui, fontSize: 16, color: colors.text },
-  tileSub: { fontFamily: fonts.ui, fontSize: 12, color: colors.muted },
+  chipsScroll: { flexGrow: 0 },
+  chips: { gap: space.sm, paddingBottom: space.md },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.sm },
+  count: { flex: 1, fontFamily: fonts.ui, fontSize: 13, color: colors.muted },
+  sort: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingLeft: space.sm },
+  sortText: { fontFamily: fonts.ui, fontWeight: '500', fontSize: 14, color: colors.text },
+  segments: { flexDirection: 'row', borderRadius: radius.field, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated, overflow: 'hidden' },
+  hint: { fontFamily: fonts.ui, fontSize: 13, color: colors.muted, textAlign: 'center', marginTop: space.md },
+  segment: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  segmentOn: { backgroundColor: tints.panelSolid },
+  fab: { position: 'absolute', minWidth: 104 },
   showing: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -804,15 +834,13 @@ const styles = StyleSheet.create({
   list: { gap: space.sm },
   emptyButton: { marginTop: space.md },
   block: { marginTop: space.lg },
-  collections: { gap: space.md },
-  collectionsPhone: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  collectionPhone: { minWidth: 0, width: '48.5%', padding: space.sm },
   collection: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    minWidth: 170,
+    minHeight: 56,
     padding: space.md,
+    marginBottom: space.sm,
     borderRadius: radius.panel,
     borderWidth: 1,
     borderColor: colors.border,

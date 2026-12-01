@@ -1,9 +1,8 @@
-// PICK UP THE THREAD: the top of the Library, for the writer who opens the app to write. The book last worked in fills
-// the top of the screen as its own jacket (its colour and genre pattern, the title over it), then the chapter they
-// stopped in, the last lines they wrote there, the note they left themselves for next time, today's words against the
-// day's goal, and one button that opens that chapter with the caret at its last word.
+// PICK UP THE THREAD: the top of the Library, for the writer who opens the app to write. ContinueStrip is a slim strip: the
+// book last written in as a small cover, its title and chapter, this week's seven marks, a Continue button that opens
+// that chapter with the caret at its last word, and a 15 minute sprint. DailyHabit (Library menu) holds the rest: the last
+// lines written, today's words against the goal, the note left for next time, the week's run, the nudge and the pledge.
 
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { type BookDay, carryOnNode, dayBookHeadline, dayBookOf, dayLabel, weekInitials, writingSessionOf } from '../../domain/desk/dayBook';
@@ -61,65 +60,30 @@ export function pickUpPlace(lib: Library, novels: readonly Novel[]): PickUpPlace
   };
 }
 
-export function PickUp({
-  place,
-  wide,
-  onContinue,
-  onSprint,
-  onPledge,
-  onRemind,
-}: {
-  place: PickUpPlace;
-  wide: boolean;
-  onContinue: () => void;
-  /** "15 min": the same chapter, with a sprint started. */
-  onSprint: () => void;
-  /** With no daily goal yet: the writer chose one of the paces here. */
-  onPledge: (words: number) => void;
-  /** A time chosen for the daily nudge, or null to stop it. */
-  onRemind: (time: ReminderTime | null) => void;
-}) {
-  const { novel, chapter, lines, note, today, goal } = place;
+/** The slim strip at the top of the Library: the book last written in, its chapter, one button to carry on, a 15 minute
+ * sprint, and this week's seven marks. The note, nudge and daily goal are in DailyHabit (Library menu). */
+export function ContinueStrip({ place, onContinue, onSprint }: { place: PickUpPlace; onContinue: () => void; onSprint: () => void }) {
+  const { novel, chapter, lines } = place;
   const title = novel.title || 'Untitled novel';
-  // A slim strip, so the novels stand on the first screen (the owner's choice, 2026-11-18); the week, the nudge and the
-  // day's goal open under it.
-  const [open, setOpen] = useState(false);
   return (
     <View style={styles.panel}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={`${title}, ${displayTitle(chapter)}. ${open ? 'Hide' : 'Show'} this week and today's goal`}
-        onPress={() => setOpen(!open)}
-        style={styles.strip}
-      >
+      <View style={styles.strip}>
         <View style={styles.cover}>
-          <NovelCover novel={novel} height={wide ? 104 : 88} showTitle={false} />
+          <NovelCover novel={novel} height={60} showTitle={false} />
         </View>
         <View style={styles.text}>
-          <Text style={styles.kicker} numberOfLines={1}>
-            {displayTitle(chapter)}
-          </Text>
           <Text style={styles.title} numberOfLines={1} accessibilityRole="header">
             {title}
           </Text>
-          <Text style={styles.lines} numberOfLines={2}>
-            {lines ?? 'The page is still blank. The first line is yours.'}
+          <Text style={styles.kicker} numberOfLines={1}>
+            {displayTitle(chapter)}
           </Text>
+          <WeekStrip days={place.week} run={place.run} dotsOnly />
         </View>
-        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={22} color={colors.gold} />
-      </Pressable>
-      {goal !== null && goal > 0 && (
-        <View style={styles.today}>
-          <Muted>
-            Today: {today.toLocaleString('en-US')} of {goal.toLocaleString('en-US')} words
-          </Muted>
-          <ProgressBar value={today / goal} />
-        </View>
-      )}
+      </View>
       <View style={styles.actions}>
         <GoldButton
-          label={lines === null ? 'Start writing' : 'Continue writing'}
+          label={lines === null ? 'Start writing' : 'Continue'}
           icon="feather"
           onPress={onContinue}
           accessibilityLabel={`Continue writing ${title}, ${displayTitle(chapter)}, at your last line`}
@@ -132,31 +96,56 @@ export function PickUp({
           accessibilityLabel={`Write in ${title} for 15 minutes: a sprint, from your last line`}
         />
       </View>
-      {open && (
-        <View style={styles.more}>
-          {note !== null && (
-            <View style={styles.note} accessible accessibilityLabel={`Your note for next time: ${note}`}>
-              <Icon name="pin-outline" size={18} color={colors.gold} />
-              <View style={styles.flex}>
-                <Text style={styles.noteLabel}>Your note for next time</Text>
-                <Text style={styles.noteText} numberOfLines={3}>
-                  {note}
-                </Text>
-              </View>
-            </View>
-          )}
-          <WeekStrip days={place.week} run={place.run} />
-          <Nudge time={place.reminder} onRemind={onRemind} />
-          {(goal === null || goal <= 0) && <Pledge today={today} onPledge={onPledge} />}
+    </View>
+  );
+}
+
+/** Library menu, Daily habit: today's goal against the words written, the note left for next time, this week and its
+ * run, the daily nudge, and the pledge of a goal when there is none. */
+export function DailyHabit({
+  place,
+  onPledge,
+  onRemind,
+}: {
+  place: PickUpPlace;
+  /** With no daily goal yet: the writer chose one of the paces here. */
+  onPledge: (words: number) => void;
+  /** A time chosen for the daily nudge, or null to stop it. */
+  onRemind: (time: ReminderTime | null) => void;
+}) {
+  const { note, today, goal, lines } = place;
+  return (
+    <View style={styles.more}>
+      <Text style={styles.lines}>{lines ?? 'The page is still blank. The first line is yours.'}</Text>
+      {goal !== null && goal > 0 && (
+        <View style={styles.today}>
+          <Muted>
+            Today: {today.toLocaleString('en-US')} of {goal.toLocaleString('en-US')} words
+          </Muted>
+          <ProgressBar value={today / goal} />
         </View>
       )}
+      {note !== null && (
+        <View style={styles.note} accessible accessibilityLabel={`Your note for next time: ${note}`}>
+          <Icon name="pin-outline" size={18} color={colors.gold} />
+          <View style={styles.flex}>
+            <Text style={styles.noteLabel}>Your note for next time</Text>
+            <Text style={styles.noteText} numberOfLines={3}>
+              {note}
+            </Text>
+          </View>
+        </View>
+      )}
+      <WeekStrip days={place.week} run={place.run} />
+      <Nudge time={place.reminder} onRemind={onRemind} />
+      {(goal === null || goal <= 0) && <Pledge today={today} onPledge={onPledge} />}
     </View>
   );
 }
 
 /** This week as seven marks, Monday first: gold for a day written, a gold ring for today still to write, faint for the
  * rest; and the run of days beside them. */
-function WeekStrip({ days, run }: { days: BookDay[]; run: string }) {
+function WeekStrip({ days, run, dotsOnly = false }: { days: BookDay[]; run: string; dotsOnly?: boolean }) {
   return (
     <View style={styles.week} accessible accessibilityLabel={`This week. ${run}. ${days.map(dayLabel).filter(Boolean).join('. ')}`}>
       <View style={styles.weekDays} importantForAccessibility="no-hide-descendants">
@@ -172,9 +161,11 @@ function WeekStrip({ days, run }: { days: BookDay[]; run: string }) {
           </View>
         ))}
       </View>
-      <Text style={styles.run} numberOfLines={2}>
-        {run}
-      </Text>
+      {!dotsOnly && (
+        <Text style={styles.run} numberOfLines={2}>
+          {run}
+        </Text>
+      )}
     </View>
   );
 }
@@ -250,7 +241,7 @@ function Pledge({ today, onPledge }: { today: number; onPledge: (words: number) 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   panel: {
-    marginBottom: space.lg,
+    marginBottom: space.md,
     padding: space.md,
     gap: space.md,
     borderRadius: radius.panel,
@@ -260,14 +251,13 @@ const styles = StyleSheet.create({
     boxShadow: glow.gold,
   },
   strip: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  cover: { width: 64, borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: tints.goldRule },
+  cover: { width: 44, borderRadius: 6, overflow: 'hidden', borderWidth: 1, borderColor: tints.goldRule },
   text: { flex: 1, gap: 2 },
-  kicker: { fontFamily: fonts.ui, fontWeight: '600', fontSize: 12, letterSpacing: 1.4, color: colors.gold, textTransform: 'uppercase' },
-  title: { fontFamily: fonts.display, fontWeight: '700', fontSize: 20, lineHeight: 25, color: colors.text },
-  lines: { fontFamily: fonts.bookItalic, fontSize: 14, lineHeight: 20, color: colors.text, opacity: 0.85 },
+  kicker: { fontFamily: fonts.ui, fontSize: 13, color: colors.muted },
+  title: { fontFamily: fonts.display, fontWeight: '700', fontSize: 18, lineHeight: 23, color: colors.text },
   today: { gap: 4 },
   actions: { flexDirection: 'row', gap: space.sm },
-  more: { gap: space.md, paddingTop: space.xs, borderTopWidth: 1, borderTopColor: colors.border },
+  more: { gap: space.md },
   note: {
     flexDirection: 'row',
     gap: space.sm,
@@ -278,6 +268,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.elevated,
   },
   noteLabel: { fontFamily: fonts.ui, fontWeight: '600', fontSize: 12, color: colors.gold, marginBottom: 2 },
+  lines: { fontFamily: fonts.bookItalic, fontSize: 14, lineHeight: 20, color: colors.text, opacity: 0.85 },
   noteText: { fontFamily: fonts.bookItalic, fontSize: 15, lineHeight: 22, color: colors.text },
   pledge: { gap: space.sm },
   nudgeAsk: { gap: space.sm },
