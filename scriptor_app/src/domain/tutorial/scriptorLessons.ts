@@ -1,6 +1,6 @@
 // THE LESSONS IN SCRIPTOR'S WORDS. The Flutter app's lessons (topicsData.ts, word for word) speak of its eight areas,
 // its rail, its phone menu "More" and its keyboard shortcuts. Scriptor has five areas (DESIGN.md): Plan, Visualize and
-// Review are tabs of Organize; Progress, Analytics and the Keepsakes are tabs of Analytics; search is the magnifier at
+// Review are sections of Organize; Progress, Analytics and the Keepsakes are tabs of Analytics; search is the magnifier at
 // the top of every area (in Write's contents, inside ⋯). These exact phrases are said Scriptor's way when a lesson is shown; `toFlutterWords` turns
 // them back, so the test still checks every lesson against the Dart word for word (as 5b's scriptorWords.ts does).
 //
@@ -30,13 +30,13 @@ export const lessonsNotInScriptor: ReadonlySet<string> = new Set([
 export const lessonPhrases: readonly (readonly [string, string])[] = [
   [
     'Open a book and its areas appear: Write, Organize, Plan, Visualize, Review and Progress.',
-    'Open a book and its areas appear: Write, Organize (with Plan, Visualize and Review as its tabs) and Analytics (with Progress and the Keepsakes).',
+    'Open a book and its areas appear: Write, Organize (with Plan, Visualize and Review as its sections) and Analytics (with Progress and the Keepsakes).',
   ],
   ['The rail on the left on wide screens; inside a book on a phone, the bar at the bottom (and More).', 'The rail on the left on wide screens; on a phone, the bar at the bottom.'],
   ['Open a novel from the Library: its areas appear in the rail, or in the bar at the bottom on a phone.', 'Open a novel from the Library: its areas are in the rail, or in the bar at the bottom on a phone.'],
   [
     'Move between them with the rail or the bar (or Ctrl/⌘ and a number from 1 to 8); the tabs at the top of an area switch between its pages.',
-    'Move between them with the rail or the bar; the tabs at the top of an area switch between its pages.',
+    'Move between them with the rail or the bar; in Organize, press the section’s name (Characters ⌄) to go to another part of it.',
   ],
   ['The gear beside the Library is Settings (or Ctrl/⌘ and comma from anywhere).', 'Settings is the last area, the gear.'],
   ['Press Ctrl/⌘+3 to go to Organize, then World to see every place and faction of “Ashfall”.', 'Press Organize, then World to see every place and faction of “Ashfall”.'],
@@ -87,11 +87,11 @@ export const lessonPhrases: readonly (readonly [string, string])[] = [
   ['in Visualize → Timeline', 'in Organize → Visualize → Timeline'],
   ['Open Plan → ', 'Open Organize → Plan → '],
   ['or from Review.', 'or from Organize → Review.'],
-  ['Open Visualize and press View: every view is a card, gathered by subject, saying what it shows.', 'Open Organize → Visualize: every view is a card, gathered by subject, saying what it shows.'],
+  ['Open Visualize and press View: every view is a card, gathered by subject, saying what it shows.', 'Open Organize → Visualize: every view is a card, gathered by subject, saying what it shows; those with nothing to draw yet wait under All.'],
   ['Open Review: ', 'Open Organize → Review: '],
   ['Open Review → ', 'Open Organize → Review → '],
   ['Open Progress → Analytics.', 'Open Analytics → Analytics.'],
-  ['The Tutorial button in the rail; on a phone, beside the gear in the Library and in More inside a book; and in Settings.', 'The question mark at the top of the Library, Organize and Analytics; in Write’s contents, ⋯ then Tutorial; or search for “tutorial”.'],
+  ['The Tutorial button in the rail; on a phone, beside the gear in the Library and in More inside a book; and in Settings.', 'The question mark at the top of the Library and Analytics; in Organize, press ⋯ on its home page, then Help; in Write’s contents, ⋯ then Tutorial; or search for “tutorial”.'],
   ['At the top of More, inside a book.', 'In search, before you type.'],
   ['bring it back, or open it once, from Settings.', 'bring it back from the tutorial itself (search for “tutorial” to open it).'],
 ];

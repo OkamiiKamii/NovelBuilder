@@ -45,6 +45,7 @@ import { levelsInputs } from '../../src/domain/progression/screens/levelsView';
 import { layoutGraph, relationNetwork } from '../../src/domain/relationships/network';
 import { mapDrawing } from '../../src/domain/relationships/screens/relationshipMap';
 import { ReviewData } from '../../src/domain/review/reviewData';
+import { drawableViews } from '../../src/domain/visualize/drawable';
 import { levelsInPagesJob } from '../../src/domain/systems/levelsInPages';
 import { namesInPagesJob } from '../../src/domain/systems/pagesNames';
 import { gapsJob } from '../../src/domain/text/gaps';
@@ -164,6 +165,7 @@ export function measureReadings(s: NovelSnapshot, rounds = 1): Timed[] {
     }),
   );
   time('knowledge graph', () => knowledgeGraph(cast.model));
+  time('visualize: drawable views', () => drawableViews(cast.model));
   const graph = knowledgeGraph(cast.model);
   const top = graph.nodes.slice(0, 200);
   const keep = new Set(top.map((n) => n.key));

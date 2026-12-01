@@ -28,6 +28,7 @@ export function tourOf<R>(steps: readonly string[], at: ReadonlyMap<string, R>, 
 export const scriptorButtonWords: Readonly<Record<string, string>> = {
   Desk: 'Desk: the writing tools',
   'the question mark': 'Tutorial',
+  'press ⋯ on its home page': 'More',
   'The magnifier at the top': 'Search, or go anywhere',
   'Press the magnifier': 'Search, or go anywhere',
   'Desk → Find and replace': 'Find and replace',

@@ -17,6 +17,7 @@ import {
   chapterSeed,
   eventCard,
   filterChoices,
+  filtered,
   filtersButton,
   firstOf,
   newEvent,
@@ -26,6 +27,7 @@ import {
   timelineView,
 } from '../../domain/timeline/screens/timelinePage';
 import { eventPath } from '../../domain/timeline/timelineService';
+import { ActionSheet } from '../dialogs';
 import { GoldButton, Icon, IconButton, Muted, OutlineButton, Panel } from '../kit';
 import { ChooserField } from '../organize/parts';
 import { colors, fonts, radius, sizeClassOf, space } from '../theme';
@@ -43,6 +45,7 @@ export function TimelinePane() {
   const phone = sizeClassOf(screen) === 'compact';
   const [filters, setFilters] = useState<TimelineFilters>(noFilters);
   const [showFilters, setShowFilters] = useState(false);
+  const [tools, setTools] = useState(false);
   const [shown, setShown] = useState(page);
   const [width, setWidth] = useState(0);
   const view = useMemo(() => (tl ? timelineView(tl.data, filters) : null), [tl, filters]);
@@ -53,6 +56,7 @@ export function TimelinePane() {
     setFilters({ ...filters, ...f });
     setShown(page);
   };
+  const noQuery = { ...filters, query: '' };
   const create = () => {
     const id = tl.now(newEvent(view.character));
     if (id !== undefined) router.navigate(eventPath(id) as never);
@@ -82,42 +86,41 @@ export function TimelinePane() {
     <View style={styles.gap} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.head}>
         <View style={styles.flex}>
-          <Text style={styles.title} accessibilityRole="header">
-            {view.title}
-          </Text>
           <Muted>{view.subtitle}</Muted>
         </View>
         <GoldButton label="New event" icon="plus" compact onPress={create} />
       </View>
-      <View style={styles.row}>
-        <Muted>{view.calendarLine}</Muted>
+      <View style={styles.tools}>
+        <View style={styles.search}>
+          <Icon name="magnify" size={20} color={colors.muted} />
+          <TextInput
+            value={filters.query}
+            onChangeText={(v) => set({ query: v })}
+            placeholder={view.search}
+            placeholderTextColor={colors.muted}
+            selectionColor={colors.gold}
+            style={styles.searchInput}
+            accessibilityLabel={view.search}
+          />
+          {filters.query.length > 0 && <IconButton icon="close" label="Clear search" onPress={() => set({ query: '' })} color={colors.muted} />}
+        </View>
+        {phone && (
+          <IconButton icon="tune-variant" label={filtersButton(showFilters, noQuery)} onPress={() => setShowFilters(!showFilters)} color={showFilters || filtered(noQuery) ? colors.gold : colors.muted} bordered />
+        )}
+        <IconButton icon="dots-horizontal" label="More timeline tools" onPress={() => setTools(true)} bordered />
       </View>
-      <View style={styles.row}>
-        <OutlineButton label="Story calendar" icon="calendar-month-outline" compact onPress={() => router.navigate('/plan/calendar' as never)} />
-        <OutlineButton label={view.review} icon="check-decagram-outline" compact onPress={() => router.navigate('/review/timeline' as never)} />
-        <OutlineButton label="Draw it" icon="chart-timeline" compact onPress={() => router.navigate('/visualize/timeline' as never)} />
-      </View>
-      <View style={styles.search}>
-        <Icon name="magnify" size={20} color={colors.muted} />
-        <TextInput
-          value={filters.query}
-          onChangeText={(v) => set({ query: v })}
-          placeholder={view.search}
-          placeholderTextColor={colors.muted}
-          selectionColor={colors.gold}
-          style={styles.searchInput}
-          accessibilityLabel={view.search}
-        />
-        {filters.query.length > 0 && <IconButton icon="close" label="Clear search" onPress={() => set({ query: '' })} color={colors.muted} />}
-      </View>
-      {phone ? (
-        <>
-          <OutlineButton label={filtersButton(showFilters, filters)} icon="tune-variant" compact tone="muted" onPress={() => setShowFilters(!showFilters)} style={styles.start} />
-          {showFilters && filterFields}
-        </>
-      ) : (
-        filterFields
-      )}
+      <ActionSheet
+        visible={tools}
+        title={view.calendarLine}
+        onClose={() => setTools(false)}
+        actions={[
+          { label: 'Story calendar', icon: 'calendar-month-outline', onPress: () => router.navigate('/plan/calendar' as never) },
+          { label: view.review, icon: 'check-decagram-outline', onPress: () => router.navigate('/review/timeline' as never) },
+          { label: 'Draw it', icon: 'chart-timeline', onPress: () => router.navigate('/visualize/timeline' as never) },
+        ]}
+      />
+      {phone && showFilters && filterFields}
+      {!phone && filterFields}
       {view.lifeBox && (
         <Panel style={styles.gapSm}>
           <Text style={styles.boxTitle}>{view.lifeBox.title}</Text>
@@ -319,11 +322,12 @@ const styles = StyleSheet.create({
   start: { alignSelf: 'flex-start' },
   bold: { fontWeight: '700', color: colors.text },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
-  head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  title: { fontFamily: fonts.display, fontSize: 22, color: colors.text },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  tools: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   body: { fontFamily: fonts.ui, fontSize: 15, color: colors.text },
   boxTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.text },
   search: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,

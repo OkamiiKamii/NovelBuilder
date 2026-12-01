@@ -1,4 +1,4 @@
-// PLAN (Organize › Plan): the five parts of the Flutter app's Plan area, as chips over the part shown — the timeline,
+// PLAN (Organize › Plan): the five parts of the Flutter app's Plan area, behind a part switcher — the timeline,
 // the plot threads, the scene board, alternate histories and the story calendar
 // (flutter_app/lib/features/workspace/area_switch.dart's planParts). Each part's own pages (an event, a thread, a
 // chapter's plan) open as pages of their own under /plan/…, at the Flutter app's paths.
@@ -6,7 +6,8 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Chip, type IconName } from '../kit';
+import type { IconName } from '../kit';
+import { PartSwitcher } from '../organize/PartSwitcher';
 import { space } from '../theme';
 import { BoardPane } from './BoardPane';
 import { CalendarPane } from './CalendarPane';
@@ -17,12 +18,12 @@ import { useLockableScroll } from '../scrollLock';
 
 export type PlanPart = 'timeline' | 'threads' | 'board' | 'histories' | 'calendar';
 
-const parts: { key: PlanPart; label: string; icon: IconName }[] = [
-  { key: 'timeline', label: 'Timeline', icon: 'timeline-outline' },
-  { key: 'threads', label: 'Plot threads', icon: 'source-branch' },
-  { key: 'board', label: 'Scene board', icon: 'view-column-outline' },
-  { key: 'histories', label: 'Alternate histories', icon: 'call-split' },
-  { key: 'calendar', label: 'Calendar', icon: 'calendar-month-outline' },
+const parts: { key: PlanPart; label: string; icon: IconName; hint: string }[] = [
+  { key: 'timeline', label: 'Timeline', icon: 'timeline-outline', hint: 'Events in the order they happen' },
+  { key: 'threads', label: 'Plot threads', icon: 'source-branch', hint: 'Each thread through the story' },
+  { key: 'board', label: 'Scene board', icon: 'view-column-outline', hint: 'Scenes as cards to move' },
+  { key: 'histories', label: 'Alternate histories', icon: 'call-split', hint: 'What if it went another way' },
+  { key: 'calendar', label: 'Calendar', icon: 'calendar-month-outline', hint: 'Your world’s own calendar' },
 ];
 
 /** The part last shown, kept while the app runs (coming back from an event or a thread opens where you were). */
@@ -59,11 +60,7 @@ export function PlanPane() {
   };
   return (
     <View style={styles.flex}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.partsScroll} contentContainerStyle={styles.parts}>
-        {parts.map((p) => (
-          <Chip key={p.key} label={p.label} icon={p.icon} selected={p.key === part} onPress={() => setPart(p.key)} />
-        ))}
-      </ScrollView>
+      <PartSwitcher parts={parts} value={part} onChange={setPart} title="Plan" />
       {part === 'threads' ? (
         // The thread list scrolls by itself; the other parts are made to sit in a page that scrolls (PlanPage).
         <View style={styles.flex}>
@@ -90,7 +87,5 @@ export function PlanPane() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  partsScroll: { flexGrow: 0 },
-  parts: { gap: space.xs, paddingHorizontal: space.md, paddingBottom: space.sm },
   body: { padding: space.md, paddingBottom: space.xxl },
 });

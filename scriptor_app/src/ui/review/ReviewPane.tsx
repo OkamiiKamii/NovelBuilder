@@ -1,12 +1,13 @@
-// REVIEW (Organize › Review, the owner's choice of 2026-11-17): the Flutter app's Review area as a tab, its parts as
-// chips over the part shown (flutter_app/lib/features/workspace/area_switch.dart's reviewParts, with Proofreading,
+// REVIEW (Organize › Review, the owner's choice of 2026-11-17): the Flutter app's Review area as a tab, its parts behind a part switcher
+// (flutter_app/lib/features/workspace/area_switch.dart's reviewParts, with Proofreading,
 // which the Flutter app opens from its home screen). Each part also has its own page at /review/… for links.
 
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { TeamPane } from '../collab/TeamPane';
-import { Chip, type IconName } from '../kit';
+import type { IconName } from '../kit';
+import { PartSwitcher } from '../organize/PartSwitcher';
 import { space } from '../theme';
 import { CanonPane } from './CanonPane';
 import { ConsequencesPane } from './ConsequencesPane';
@@ -18,15 +19,15 @@ import { WarningsPane } from './WarningsPane';
 
 export type ReviewPart = 'warnings' | 'records' | 'timeline' | 'canon' | 'continuity' | 'proof' | 'consequences' | 'team';
 
-const parts: { key: ReviewPart; label: string; icon: IconName }[] = [
-  { key: 'warnings', label: 'All warnings', icon: 'format-list-checks' },
-  { key: 'records', label: 'Record check', icon: 'clipboard-check-outline' },
-  { key: 'timeline', label: 'Timeline review', icon: 'calendar-text-outline' },
-  { key: 'canon', label: 'Canon', icon: 'check-decagram-outline' },
-  { key: 'continuity', label: 'Continuity check', icon: 'spellcheck' },
-  { key: 'proof', label: 'Proofreading', icon: 'text-search' },
-  { key: 'consequences', label: 'What depends on this', icon: 'source-fork' },
-  { key: 'team', label: 'Team and feedback', icon: 'account-group-outline' },
+const parts: { key: ReviewPart; label: string; icon: IconName; hint: string }[] = [
+  { key: 'warnings', label: 'All warnings', icon: 'format-list-checks', hint: 'Every warning, one at a time' },
+  { key: 'records', label: 'Record check', icon: 'clipboard-check-outline', hint: 'Broken links and look-alike entries' },
+  { key: 'timeline', label: 'Timeline review', icon: 'calendar-text-outline', hint: 'Dates, ages, travel times' },
+  { key: 'canon', label: 'Canon', icon: 'check-decagram-outline', hint: 'What is true in your world, and what clashes' },
+  { key: 'continuity', label: 'Continuity check', icon: 'spellcheck', hint: 'Your pages against what you track' },
+  { key: 'proof', label: 'Proofreading', icon: 'text-search', hint: 'Name slips, doubled words, quotes, spacing' },
+  { key: 'consequences', label: 'What depends on this', icon: 'source-fork', hint: 'What changes if you change one thing' },
+  { key: 'team', label: 'Team and feedback', icon: 'account-group-outline', hint: 'Notes from readers and co-writers' },
 ];
 
 /** The part last shown, kept while the app runs (coming back from a record opens where you were). */
@@ -59,11 +60,7 @@ export function ReviewPane() {
   };
   return (
     <View style={styles.flex}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.partsScroll} contentContainerStyle={styles.parts}>
-        {parts.map((p) => (
-          <Chip key={p.key} label={p.label} icon={p.icon} selected={p.key === part} onPress={() => setPart(p.key)} />
-        ))}
-      </ScrollView>
+      <PartSwitcher parts={parts} value={part} onChange={setPart} title="Review" />
       {/* The parts are made to sit in a page that scrolls (PlanPage); here, the tab's own. */}
       <ScrollView key={part} style={styles.flex} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         {part === 'warnings' ? (
@@ -90,7 +87,5 @@ export function ReviewPane() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  partsScroll: { flexGrow: 0 },
-  parts: { gap: space.xs, paddingHorizontal: space.md, paddingBottom: space.sm },
   body: { padding: space.md, gap: space.md, paddingBottom: space.xxl },
 });

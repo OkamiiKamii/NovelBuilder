@@ -50,13 +50,13 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
   areas: {
     what: [
       'The Library is the shelf',
-      'Inside a novel, five areas along the bottom: Library, Write, Organize (with Plan, Visualize and Review as its tabs), Analytics (with Progress and the Keepsakes) and Settings. The Library itself stands outside every novel, with Settings at its top.',
+      'Inside a novel, five areas along the bottom: Library, Write, Organize (with Plan, Visualize and Review as its sections), Analytics (with Progress and the Keepsakes) and Settings. The Library itself stands outside every novel, with Settings at its top.',
     ],
     steps: {
       2: ['The ribbon at the right edge', null],
       3: [
         'On a phone, More opens the contents',
-        'The magnifier at the top of the Library, Organize and Analytics searches the book and goes anywhere by name; the question mark beside it opens this tutorial. In Write’s contents, both are in the ⋯ button (More: storyboard, read as a book, search, help).',
+        'The magnifier at the top of the Library, Organize and Analytics searches the book and goes anywhere by name; in Organize the tutorial is ⋯ on its home page, then Help, and in the Library and Analytics the question mark beside the magnifier opens it. In Write’s contents, both are in the ⋯ button (More: storyboard, read as a book, search, help).',
       ],
     },
   },
@@ -363,7 +363,7 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
   },
   tutorial: {
     steps: {
-      0: ['Press Tutorial at any time.', 'Press the question mark at any time.'],
+      0: ['Press Tutorial at any time.', 'In Organize, press ⋯ on its home page, then Help, or press the question mark elsewhere, at any time.'],
       2: [
         'Your path, at the head',
         'Your path, at the head of All topics, ticks each lesson your books show you have used (a character, an event, a thread) and names the next one worth trying: press Show me.',
@@ -371,7 +371,7 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
     },
     example: [
       'On the World page, press Tutorial',
-      'On the World tab, press the question mark: it opens on “The world”, with an example entry to try.',
+      'Open the tutorial from any page (the question mark, or ⋯ then Help in Organize): it opens on the lesson for that page.',
     ],
   },
 };
