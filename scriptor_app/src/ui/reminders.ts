@@ -6,7 +6,7 @@ import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 
 import type { Library } from '../data/library';
-import { readReminder, reminderDates, reminderSetting, type ReminderTime } from '../domain/goals/reminder';
+import { readReminder, reminderDates, reminderLabel, reminderSetting, type ReminderTime } from '../domain/goals/reminder';
 import { pickUpPlace } from './library/PickUp';
 
 const channelId = 'writing';
@@ -66,4 +66,23 @@ export function followReminders(open: (url: string) => void): () => void {
   follow(Notifications.getLastNotificationResponse());
   const sub = Notifications.addNotificationResponseReceivedListener(follow);
   return () => sub.remove();
+}
+
+/** Sets (or, with null, clears) the daily nudge: asks Android first, saves, plans the week, and says what happened.
+ * One path for the Library's Daily habit and Settings. */
+export async function setReminder(
+  lib: Library,
+  time: ReminderTime | null,
+  toast: (message: string, options?: { error?: boolean }) => void,
+): Promise<void> {
+  if (time !== null && !(await allowReminders())) {
+    toast('Notifications are off for Scriptor. Turn them on in Android’s settings to get the nudge.', { error: true });
+    return;
+  }
+  lib.saves.saveNow(`setting:${reminderSetting}`, () => {
+    lib.settings.write(reminderSetting, time);
+    lib.novels.touchSettings();
+  });
+  await planReminders(lib);
+  toast(time ? `A nudge each day at ${reminderLabel(time)}, never on a day you have written.` : 'No more daily nudge.');
 }

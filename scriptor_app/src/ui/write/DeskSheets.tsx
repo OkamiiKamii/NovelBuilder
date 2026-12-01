@@ -58,28 +58,28 @@ export const atmospheres = [
 ] as const;
 export type AtmosphereKey = (typeof atmospheres)[number]['key'];
 
-export function WritingSettingsSheet({
-  visible,
-  prefs,
-  onChange,
-  onClose,
-  atmosphere,
-  onAtmosphere,
-  freshInk,
-  onFreshInk,
-}: {
-  visible: boolean;
+type WritingBodyProps = {
   prefs: WritingPrefs;
   onChange: (change: Partial<WritingPrefs> | null) => void;
-  onClose: () => void;
   atmosphere: AtmosphereKey;
   onAtmosphere: (a: AtmosphereKey) => void;
   freshInk: boolean;
   onFreshInk: (on: boolean) => void;
-}) {
-  const page = pageColours(prefs.page);
+};
+
+export function WritingSettingsSheet({ visible, onClose, ...body }: { visible: boolean; onClose: () => void } & WritingBodyProps) {
   return (
     <Sheet visible={visible} onClose={onClose} title="Writing settings">
+      <WritingSettingsBody {...body} />
+    </Sheet>
+  );
+}
+
+/** The controls of Writing settings: in the Desk's sheet, and on the Settings page. */
+export function WritingSettingsBody({ prefs, onChange, atmosphere, onAtmosphere, freshInk, onFreshInk }: WritingBodyProps) {
+  const page = pageColours(prefs.page);
+  return (
+    <>
       <View style={[styles.sample, { backgroundColor: page.background }]}>
         <Text
           style={{
@@ -171,7 +171,7 @@ export function WritingSettingsSheet({
         />
       </View>
       <OutlineButton label="Back to the defaults" icon="restore" tone="muted" compact onPress={() => onChange(null)} style={styles.start} />
-    </Sheet>
+    </>
   );
 }
 

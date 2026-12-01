@@ -91,9 +91,9 @@ export const lessonPhrases: readonly (readonly [string, string])[] = [
   ['Open Review: ', 'Open Organize → Review: '],
   ['Open Review → ', 'Open Organize → Review → '],
   ['Open Progress → Analytics.', 'Open Analytics → Numbers.'],
-  ['The Tutorial button in the rail; on a phone, beside the gear in the Library and in More inside a book; and in Settings.', 'The question mark at the top of the Library; in Analytics, press ⋯ then Help; in Organize, ⋯ then Help on its home page; in Write’s contents, ⋯ then Tutorial; or search for “tutorial”.'],
+  ['The Tutorial button in the rail; on a phone, beside the gear in the Library and in More inside a book; and in Settings.', 'The question mark at the top of the Library; in Analytics, press ⋯ then Help; in Organize, ⋯ then Help on its home page; in Write’s contents, ⋯ then Tutorial; or search for “tutorial”; or Settings → Help → Tutorial.'],
   ['At the top of More, inside a book.', 'In search, before you type.'],
-  ['bring it back, or open it once, from Settings.', 'bring it back from the tutorial itself (search for “tutorial” to open it).'],
+  ['bring it back, or open it once, from Settings.', 'bring it back, or open it once, from Settings → Help.'],
 ];
 
 /** `text` in Scriptor's words. */

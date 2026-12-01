@@ -50,7 +50,7 @@ const tried: Readonly<Record<string, (l: Look) => boolean>> = {
   book: (l) => l.any('bookMatter'),
   team: (l) => l.any('members'),
   // The Flutter app counts a chosen theme. Scriptor has one look; its own choice is the page's look and type, kept
-  // per kind of device from the desk's Writing settings (the Settings page points there), so that counts instead.
+  // per kind of device from the desk's Writing settings or Settings → Writing & reminders, so that counts instead.
   settings: (l) => ['writing.prefs.phone', 'writing.prefs.tablet'].some((k) => l.setting(k) !== null && l.setting(k) !== undefined),
 };
 

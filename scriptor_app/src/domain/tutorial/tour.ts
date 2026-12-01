@@ -35,7 +35,7 @@ export const scriptorButtonWords: Readonly<Record<string, string>> = {
   'Add a part or chapter': 'Add a part or chapter',
   'press ⋯ (More: storyboard, read as a book, search, help)': 'More: storyboard, read as a book, search, help',
   'In their hand': 'In their hand',
-  'Open Import & export': 'Open Import & export',
+  'Settings → Import & export': 'Import & export',
   'Continue on a book': 'Continue',
 };
 

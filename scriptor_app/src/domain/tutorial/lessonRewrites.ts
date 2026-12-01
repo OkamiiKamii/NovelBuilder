@@ -174,7 +174,7 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
   },
   export: {
     steps: {
-      0: ['Open Settings → Import & export', 'Open Settings → Your data → Open Import & export.'],
+      0: ['Open Settings → Import & export', 'Open Settings → Import & export.'],
       3: [
         'For a copy of everything, export a backup',
         'For a copy of everything, save a backup from the Library instead (a book’s ⋯ → Save a backup).',
@@ -353,22 +353,22 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
   settings: {
     what: [
       'How the app looks and feels',
-      'What the app keeps on this device: its look, your writer rank, restore points, the sample novel, and your data with Import & export.',
+      'What the app keeps on this device: your writer rank, the open novel’s details and backup, Writing & reminders (the page’s look, Stuck? nudges, Typewriter, the daily nudge), Backups & restore points, Import & export, the sample novel, the tutorial button, and where the library file is kept.',
     ],
     steps: {
       1: [
         'Choose a look',
-        'Appearance shows the look: System Monolith, near-black panels with gold for what you choose and sky blue for what informs.',
+        'The rank card at the top shows your rank, level and XP; How ranks work opens the full explanation of how a rank is earned.',
       ],
-      2: ['Set the editor’s', 'Your writer rank: the rank your writing has earned, and how it is earned. The editor’s font, size and spacing are in Write, Desk → Writing settings.'],
+      2: ['Set the editor’s', 'Under Help, Show the tutorial button shows or hides Help in Write, Organize and Analytics. The editor’s font, size and spacing are in Settings → Writing & reminders, or Write, Desk → Writing settings.'],
       3: [
         'Turn the Tutorial button',
-        'Restore points bring a book back as it was. Your data says where the library is kept, and opens Import & export.',
+        'Your work holds Backups & restore points, which brings a book back as it was (it always asks first), and Import & export. Privacy & data → Library file says where the library is kept.',
       ],
     },
     example: [
       'Choose midnight for writing',
-      'Deleted a chapter you wanted? Settings → Restore points brings the book back as it was before.',
+      'Deleted a chapter you wanted? Settings → Backups & restore points brings the book back as it was before.',
     ],
   },
   devices: {

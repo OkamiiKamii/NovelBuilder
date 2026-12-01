@@ -17,8 +17,8 @@ import { pickTextFile, shareTextFile } from '../../data/files';
 import { openNovelSettingKey } from '../../data/settingsStore';
 import { requestEnd } from '../write/pendingFind';
 import { startWritingSprint } from '../write/Sprint';
-import { allowReminders, planReminders } from '../reminders';
-import { reminderLabel, reminderSetting, type ReminderTime } from '../../domain/goals/reminder';
+import { setReminder } from '../reminders';
+import { reminderLabel, type ReminderTime } from '../../domain/goals/reminder';
 import { lastNodeSetting } from '../write/WriteScreen';
 import {
   type CollectionKey,
@@ -334,18 +334,7 @@ export function LibraryScreen() {
   const cardWidth = Math.floor((mainWidth - gutter * 2 - space.md * (columns - 1)) / columns);
 
   const remind = (time: ReminderTime | null) => {
-    void (async () => {
-      if (time !== null && !(await allowReminders())) {
-        toast('Notifications are off for Scriptor. Turn them on in Android’s settings to get the nudge.', { error: true });
-        return;
-      }
-      lib.saves.saveNow(`setting:${reminderSetting}`, () => {
-        lib.settings.write(reminderSetting, time);
-        lib.novels.touchSettings();
-      });
-      await planReminders(lib);
-      toast(time ? `A nudge each day at ${reminderLabel(time)}, never on a day you have written.` : 'No more daily nudge.');
-    })();
+    void setReminder(lib, time, toast);
   };
   const pledge = (words: number) => {
     if (!data.pickUp) return;

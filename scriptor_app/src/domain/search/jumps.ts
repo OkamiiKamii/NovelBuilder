@@ -29,7 +29,7 @@ export const knownAs: Readonly<Record<string, readonly string[]>> = {
   '/write/read': ['read', 'preview', 'book', 'pages'],
   '/write/book': ['details', 'dedication', 'blurb', 'synopsis', 'title'],
   '/plan/board': ['corkboard', 'cards', 'scenes'],
-  '/settings': ['preferences', 'options', 'font', 'appearance', 'theme', 'export', 'import', 'backup'],
+  '/settings': ['preferences', 'options', 'export', 'import', 'backup', 'restore', 'font', 'reminder', 'nudge'],
   '/progress': ['goals', 'words', 'target', 'deadline', 'deadlines', 'tasks', 'streak', 'milestones'], // Today, the tab Analytics opens on; the Goals page is one tap further (a place only names a tab)
 };
 
