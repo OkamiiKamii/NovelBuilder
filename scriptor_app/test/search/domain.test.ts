@@ -251,7 +251,7 @@ test('Show me on this page finds Scriptor’s buttons by the words the lessons u
     [3, 'Desk: the writing tools'],
     [4, 'Desk: the writing tools'],
   ]);
-  // Where the step names the magnifier above the page first, it is Find and replace, when the Desk is not shown.
+  // Where the step names Desk → Find and replace first, it is Find and replace, when the Desk is not shown.
   expect(scriptorTourOf(write.steps, new Map([['Find and replace', 'find']])).map((s) => s.step)).toEqual([3]);
   // Every word Scriptor's lessons use for a button is used by some shown lesson.
   const all = scriptorTopics.flatMap((t) => t.steps).join(' | ');

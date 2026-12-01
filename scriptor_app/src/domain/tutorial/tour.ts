@@ -24,15 +24,15 @@ export function tourOf<R>(steps: readonly string[], at: ReadonlyMap<string, R>, 
 }
 
 /** Words Scriptor's lessons use for a button, and the label the button has on the screen (the kit's buttons register by
- * their label): "Desk" is the toolbox labelled "Desk: the writing tools", "the question mark" the Tutorial button. */
+ * their label): "Desk" is the button labelled "Desk: the writing tools", "the question mark" the Tutorial button. */
 export const scriptorButtonWords: Readonly<Record<string, string>> = {
   Desk: 'Desk: the writing tools',
   'the question mark': 'Tutorial',
   'The magnifier at the top': 'Search, or go anywhere',
   'Press the magnifier': 'Search, or go anywhere',
-  'the magnifier above the page': 'Find and replace',
+  'Desk → Find and replace': 'Find and replace',
   'Add a part or chapter': 'Add a part or chapter',
-  'The book (the open book at the top)': 'The book: read, details, publish',
+  'press ⋯ (More: storyboard, read as a book, search, help)': 'More: storyboard, read as a book, search, help',
   'In their hand': 'In their hand',
   'Open Import & export': 'Open Import & export',
   'Continue on a book': 'Continue',

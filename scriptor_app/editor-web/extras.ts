@@ -175,7 +175,8 @@ export function refreshSpine(editor?: Editor): void {
     const text = (b.textContent ?? '').trim();
     if (!text) continue;
     const m = document.createElement('div');
-    const top = (b.offsetTop / docHeight) * h;
+    // From the page's top, not the editor's: the chapter's heading sits above the editor.
+    const top = ((b.getBoundingClientRect().top + scrollY) / docHeight) * h;
     const width = Math.max(3, Math.min(14, text.length / 40));
     const heading = /^H[1-3]$/.test(b.tagName);
     m.style.cssText = `position:absolute;top:${top}px;right:1px;height:2px;width:${width}px;border-radius:1px;background:${
@@ -316,4 +317,45 @@ export function setChapterEnd(info: ChapterEndInfo | null, tap: (action: Chapter
 /** Puts the end after the editor (once the editor is on the page). */
 export function placeChapterEnd(editorElement: HTMLElement): void {
   editorElement.after(end);
+}
+
+// ------------------------------------------------------------------------------------------------ the chapter's heading
+
+export type ChapterHeadingInfo = { kicker: string; title: string; placeholder: string };
+
+/** Above the first line, outside the text: the chapter's kicker, its title (a button: rename) and the gold rule. It
+ * scrolls away with the text. */
+const heading = document.createElement('header');
+heading.className = 'chapter-heading';
+heading.style.display = 'none';
+let onHeadingTap: () => void = () => {};
+
+export function setChapterHeading(info: ChapterHeadingInfo | null, tap: () => void): void {
+  onHeadingTap = tap;
+  if (!info) {
+    heading.style.display = 'none';
+    return;
+  }
+  const kicker = document.createElement('div');
+  kicker.className = 'head-kicker';
+  kicker.textContent = info.kicker;
+  const title = document.createElement('button');
+  title.type = 'button';
+  title.className = info.title ? 'head-title' : 'head-title empty';
+  title.textContent = info.title || info.placeholder;
+  title.setAttribute('aria-label', `Rename: ${info.title || info.placeholder}`);
+  // Keeps the focus (and the caret, and the keyboard) where it was.
+  title.addEventListener('mousedown', (ev) => ev.preventDefault());
+  title.addEventListener('click', () => onHeadingTap());
+  const rule = document.createElement('div');
+  rule.className = 'head-rule';
+  rule.setAttribute('aria-hidden', 'true');
+  rule.innerHTML = '<span></span><b>◇</b><span></span>';
+  heading.replaceChildren(kicker, title, rule);
+  heading.style.display = 'block';
+}
+
+/** Puts the heading before the editor (once the editor is on the page). */
+export function placeChapterHeading(editorElement: HTMLElement): void {
+  editorElement.before(heading);
 }

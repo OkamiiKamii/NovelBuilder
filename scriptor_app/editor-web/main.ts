@@ -20,13 +20,16 @@ import {
   type Atmosphere,
   type ChapterEndAction,
   type ChapterEndInfo,
+  type ChapterHeadingInfo,
   inkKey,
   inkPlugin,
   placeChapterEnd,
+  placeChapterHeading,
   refreshSpine,
   selectInBlock,
   setAtmosphere,
   setChapterEnd,
+  setChapterHeading,
   setSpine,
 } from './extras';
 import { jsonEquals, type JsonMap } from '../src/domain/json';
@@ -42,7 +45,8 @@ type Outgoing =
   | { type: 'sentences'; sentences: { from: number; to: number; text: string }[] }
   | { type: 'lens'; summary: LensSummary }
   | { type: 'error'; message: string }
-  | { type: 'chapterEndTap'; action: ChapterEndAction };
+  | { type: 'chapterEndTap'; action: ChapterEndAction }
+  | { type: 'headingTap' };
 
 export type EditorUiState = {
   bold: boolean;
@@ -415,6 +419,7 @@ type Incoming =
   | { type: 'spine'; on: boolean }
   | { type: 'ink'; on: boolean; before?: string[] | null }
   | { type: 'chapterEnd'; info: ChapterEndInfo | null }
+  | { type: 'heading'; info: ChapterHeadingInfo | null }
   | { type: 'insert'; replace: number; text: string }
   | { type: 'appendLines'; lines: string[] };
 
@@ -591,6 +596,10 @@ function receive(raw: string): void {
         document.body.classList.toggle('has-end', m.info !== null);
         setTimeout(() => refreshSpine(), 0);
         break;
+      case 'heading':
+        setChapterHeading(m.info, () => send({ type: 'headingTap' }));
+        setTimeout(() => refreshSpine(), 0);
+        break;
     }
   } catch (e) {
     send({ type: 'error', message: e instanceof Error ? e.message : String(e) });
@@ -695,9 +704,10 @@ function speaking(range: { from: number; to: number } | null): void {
   }
 }
 
-// Today's ink, the chapter's end and its spine.
+// Today's ink, the chapter's heading and end, and its spine.
 editor.registerPlugin(inkPlugin());
 placeChapterEnd(root);
+placeChapterHeading(root);
 addEventListener('resize', () => refreshSpine());
 
 window.scriptor = { receive };

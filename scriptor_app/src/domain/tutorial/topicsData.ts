@@ -86,8 +86,8 @@ export const tutorialTopics: readonly Topic[] = [
     group: "Writing",
     what: "Every day you write leaves a mark, and coming back is one press. A note for next time and a nudge when you stall keep you going; none of it writes a word for you.",
     steps: [
-      "At the head of the contents, the day book: five weeks of ink, a mark for each day you wrote (darker the more words), today ringed until it meets your goal, and the days in a row. Press Carry on to go back to the chapter with the caret after its last word, or Set a daily goal.",
-      "Under it, the road to the draft: the manuscript’s length along a road past the first thousand words, a short story, a novelette and a novella to the whole draft, the next milestone named with how far it is.",
+      "Under the contents header, a slim strip shows today and your run of days; press it to open the day book: five weeks of ink, a mark for each day you wrote (darker the more words), today ringed until it meets your goal, and the days in a row. Press Carry on to go back to the chapter with the caret after its last word, or Set a daily goal.",
+      "Below it, the road card (folded until you open it): the road to the draft: the manuscript’s length along a road past the first thousand words, a short story, a novelette and a novella to the whole draft, the next milestone named with how far it is.",
       "Under a chapter’s last line, press Leave a note for next time and write what happens next (leave the page after 100 words or more and it is offered). It waits pinned under the last line and in the day book; press Done with it when you are.",
       "Page gone still for 40 seconds? Stuck? A nudge offers a prompt: from the chapter’s plan, its last line, or a move writers make. Press Another, or Back to it; Don’t offer nudges turns them off.",
       "Press Share today’s page for the day as a card: the words, the goal and the days in a row. A line of today’s writing is on it only if you choose Include a line I wrote today.",
@@ -95,7 +95,7 @@ export const tutorialTopics: readonly Topic[] = [
     example:
       "Write 600 words of Chapter 9 and leave the note “Mira finds the letter”. Tomorrow the day book shows two days in a row, and Carry on opens Chapter 9 with the note under its last line.",
     where:
-      "At the head of the contents in Write (on a phone, Write opens on it).",
+      "The strip under the header of the contents in Write; press it for the day book and the road.",
   },
   {
     id: "namekeys",
@@ -142,7 +142,7 @@ export const tutorialTopics: readonly Topic[] = [
     example:
       "Mid-chase, write “Mira rode to [[the name of the pass]]” and keep going. Tomorrow, Gaps to fill takes you straight there, and you type “Sorrow Gap” over it.",
     where:
-      "On the page, and in the contents in Write (Gaps to fill, under the day book).",
+      "On the page, and in the contents in Write (Gaps to fill, after the chapter list).",
   },
   {
     id: "pagetools",
@@ -237,7 +237,7 @@ export const tutorialTopics: readonly Topic[] = [
     ],
     example:
       "Three chapters in a row end on someone falling asleep. Seen together on the storyboard, the pattern jumps out: rewrite one ending as a door opening.",
-    where: "In Write, the contents: the storyboard button beside Add.",
+    where: "In Write, the contents: ⋯ (More: storyboard, read as a book, search, help), then Show the storyboard.",
   },
   {
     id: "drafts",

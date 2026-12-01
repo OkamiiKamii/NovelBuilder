@@ -127,13 +127,20 @@ export function SprintButton({ lib }: { lib: Library }) {
         <Icon name="timer-outline" size={18} />
         <Text style={styles.buttonText}>{sprintButtonLabel}</Text>
       </Pressable>
-      <ActionSheet
-        visible={open}
-        title="Writing sprint"
-        onClose={() => setOpen(false)}
-        actions={sprintLengths.map((m) => ({ label: sprintMenuLabel(m), icon: 'timer-outline', onPress: () => startWritingSprint(lib, m) }))}
-      />
+      <SprintSheet lib={lib} visible={open} onClose={() => setOpen(false)} />
     </>
+  );
+}
+
+/** The sprint-length chooser: the footer's Sprint button and the Desk's quick button both open it. */
+export function SprintSheet({ lib, visible, onClose }: { lib: Library; visible: boolean; onClose: () => void }) {
+  return (
+    <ActionSheet
+      visible={visible}
+      title="Writing sprint"
+      onClose={onClose}
+      actions={sprintLengths.map((m) => ({ label: sprintMenuLabel(m), icon: 'timer-outline', onPress: () => startWritingSprint(lib, m) }))}
+    />
   );
 }
 

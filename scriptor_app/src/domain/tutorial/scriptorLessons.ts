@@ -1,7 +1,7 @@
 // THE LESSONS IN SCRIPTOR'S WORDS. The Flutter app's lessons (topicsData.ts, word for word) speak of its eight areas,
 // its rail, its phone menu "More" and its keyboard shortcuts. Scriptor has five areas (DESIGN.md): Plan, Visualize and
 // Review are tabs of Organize; Progress, Analytics and the Keepsakes are tabs of Analytics; search is the magnifier at
-// the top of every area. These exact phrases are said Scriptor's way when a lesson is shown; `toFlutterWords` turns
+// the top of every area (in Write's contents, inside ⋯). These exact phrases are said Scriptor's way when a lesson is shown; `toFlutterWords` turns
 // them back, so the test still checks every lesson against the Dart word for word (as 5b's scriptorWords.ts does).
 //
 // Where a whole step (or what a lesson is, where it is, its example) describes a screen Scriptor lays out differently,
@@ -40,14 +40,14 @@ export const lessonPhrases: readonly (readonly [string, string])[] = [
   ],
   ['The gear beside the Library is Settings (or Ctrl/⌘ and comma from anywhere).', 'Settings is the last area, the gear.'],
   ['Press Ctrl/⌘+3 to go to Organize, then World to see every place and faction of “Ashfall”.', 'Press Organize, then World to see every place and faction of “Ashfall”.'],
-  ['Ctrl/⌘+K anywhere, the search button at the top of the rail, or More → Search, or go anywhere on a phone.', 'The magnifier at the top of the Library, Write’s contents, Organize and Analytics.'],
-  ['Press Ctrl/⌘+K. Before you type, it lists where you were.', 'Press the magnifier. Before you type, it offers the main places to go.'],
+  ['Ctrl/⌘+K anywhere, the search button at the top of the rail, or More → Search, or go anywhere on a phone.', 'The magnifier at the top of the Library, Organize and Analytics; in Write’s contents, ⋯ then Search or go anywhere.'],
+  ['Press Ctrl/⌘+K. Before you type, it lists where you were.', 'Press the magnifier (in Write’s contents, ⋯ then Search or go anywhere). Before you type, it offers the main places to go.'],
   ['Open Settings with the gear beside the Library (or Ctrl/⌘+comma).', 'Open Settings, the last area (the gear).'],
   ['Under More, at the top: So far.', 'In Analytics → Keepsakes: Your book so far.'],
   ['Open More and press So far.', 'Open Analytics → Keepsakes and press Your book so far.'],
   ['Under More, at the top: Fingerprint, beside So far.', 'In Analytics → Keepsakes: Fingerprint.'],
-  ['Under More, below Search: The index.', 'Search for “index”, in the magnifier at the top of Write.'],
-  ['Open More and press The index.', 'Press the magnifier, type “index” and press The index.'],
+  ['Under More, below Search: The index.', 'Search for “index”, in Search or go anywhere (⋯ in Write’s contents).'],
+  ['Open More and press The index.', 'Open Search or go anywhere, type “index” and press The index.'],
   ['Under More, at the top: swipe the keepsakes to Full jacket.', 'In Analytics → Keepsakes: Full jacket.'],
   ['Open More, swipe the row of keepsakes and press Full jacket.', 'Open Analytics → Keepsakes and press Full jacket.'],
   ['Under More, at the top: the keepsakes, Best lines.', 'In Analytics → Keepsakes: Best lines.'],
@@ -91,7 +91,7 @@ export const lessonPhrases: readonly (readonly [string, string])[] = [
   ['Open Review: ', 'Open Organize → Review: '],
   ['Open Review → ', 'Open Organize → Review → '],
   ['Open Progress → Analytics.', 'Open Analytics → Analytics.'],
-  ['The Tutorial button in the rail; on a phone, beside the gear in the Library and in More inside a book; and in Settings.', 'The question mark at the top of the Library, Write’s contents, Organize and Analytics; or search for “tutorial”.'],
+  ['The Tutorial button in the rail; on a phone, beside the gear in the Library and in More inside a book; and in Settings.', 'The question mark at the top of the Library, Organize and Analytics; in Write’s contents, ⋯ then Tutorial; or search for “tutorial”.'],
   ['At the top of More, inside a book.', 'In search, before you type.'],
   ['bring it back, or open it once, from Settings.', 'bring it back from the tutorial itself (search for “tutorial” to open it).'],
 ];

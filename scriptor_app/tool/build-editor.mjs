@@ -83,6 +83,17 @@ body { color: var(--text); }
   content: ''; position: absolute; left: calc(-1 * var(--pad) + 6px); top: 0.25em; bottom: 0.25em; width: 3px;
   border-radius: 2px; background: var(--sky); opacity: 0.75;
 }
+/* The chapter's heading, above the text (not part of it): hidden in focus mode. --head-gold is darker on light pages. */
+.chapter-heading { position: relative; z-index: 1; max-width: var(--width); margin: 0 auto; padding: 12px var(--pad) 0; box-sizing: border-box; text-align: center; }
+html.typewriter .chapter-heading { display: none !important; }
+.chapter-heading .head-kicker { font-family: 'Outfit', sans-serif; font-size: 12px; letter-spacing: 2px; color: var(--head-gold, var(--gold)); text-transform: uppercase; }
+.chapter-heading .head-title {
+  display: block; width: 100%; min-height: 44px; margin: 2px 0 0; padding: 2px 0; border: none; background: none;
+  font-family: var(--heading); font-size: 1.5em; line-height: 1.3; color: var(--text); text-align: center; -webkit-tap-highlight-color: transparent;
+}
+.chapter-heading .head-title.empty { color: var(--muted); }
+.chapter-heading .head-rule { display: flex; align-items: center; gap: 8px; padding: 4px 32px 0; color: var(--head-gold, var(--gold)); font-size: 14px; font-weight: 400; }
+.chapter-heading .head-rule span { flex: 1; height: 1px; background: var(--head-gold, var(--gold)); opacity: 0.6; }
 /* The chapter's end: the printer's mark, the author's name, and what comes next. */
 html:not(.typewriter) body.has-end #editor .ProseMirror { min-height: 60vh; padding-bottom: 24px; }
 .chapter-end { position: relative; z-index: 1; max-width: 480px; margin: 0 auto; padding: 24px var(--pad) 45vh; text-align: center; font-family: var(--font); color: var(--text); }

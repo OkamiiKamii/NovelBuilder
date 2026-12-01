@@ -60,7 +60,7 @@ import { type StoryNode } from '../../domain/outline';
 import { StoryNode as ModelNode } from '../../domain/records/storyNode';
 import { namesToFind } from '../../domain/characters/namedIn';
 import { blockTexts, docBlocks, measureDoc } from '../../domain/prose';
-import { ActionSheet, Sheet } from '../dialogs';
+import { ActionSheet, PromptSheet, Sheet } from '../dialogs';
 import { Chip, Field, GoldButton, Icon, type IconName, IconButton, Muted, OutlineButton } from '../kit';
 import { useKeyboardVisible } from '../frame';
 import { useLibrary, useLibraryRevision } from '../LibraryContext';
@@ -76,7 +76,7 @@ import { MilestoneMoment } from './MilestoneMoment';
 import { findIn, onFind, takeFind } from './pendingFind';
 import { onInsert, takeInsert } from './pendingInsert';
 import { GoalPledgeSheet } from './GoalPledgeSheet';
-import { reportSprintWords, SprintBar, SprintButton, SprintCard, sprintRunning, useSprint } from './Sprint';
+import { reportSprintWords, SprintBar, SprintButton, SprintCard, SprintSheet, sprintRunning, useSprint } from './Sprint';
 import { colors, fonts, radius, sizeClassOf, space } from '../theme';
 import { useToast } from '../toast';
 
@@ -144,6 +144,7 @@ export function EditorPane({
   const [blockOpen, setBlockOpen] = useState(false);
   const [alignOpen, setAlignOpen] = useState(false);
   const [deskOpen, setDeskOpen] = useState(false);
+  const [sprintOpen, setSprintOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [prefs, changePrefs] = useWritingPrefs();
   const focus = useFocusMode();
@@ -491,11 +492,22 @@ export function EditorPane({
   const [nudgesOn, setNudgesOn] = useDeskSetting(nudgesKey, true);
   const [stuck, setStuck] = useState(false);
   const [nudgeRound, setNudgeRound] = useState(0);
+  const [nudgeAt, setNudgeAt] = useState<number | null>(null); // Phone: the nudge in a sheet, which one.
+  // The phone's nudges, made once when the page has sat still (not on every render, and not with the clock in render).
+  const [stuckNudges, setStuckNudges] = useState<ReturnType<typeof nudgesFor>>([]);
   useEffect(() => {
     setStuck(false);
     if (!nudgesOn || readOnly !== null || !ui.focused) return;
-    const t = setTimeout(() => setStuck(true), stuckAfterMs);
+    const t = setTimeout(() => {
+      if (phone) {
+        setNudgeAt(null);
+        const line = nudgeLine(pageText.all, ui.caret && ui.caret.block >= 0 ? ui.caret.block : null);
+        setStuckNudges(nudgesFor(planNotes, { lastLine: line, seed: nudgeSeed(Date.now(), node.id) }));
+      }
+      setStuck(true);
+    }, stuckAfterMs);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nudgesOn, readOnly, ui.focused, ui.caret?.offset, ui.caret?.block, words.now, nudgeRound]);
 
   // ---- rhythm (#107) and time-lapse (#108)
@@ -521,8 +533,8 @@ export function EditorPane({
 
   // ---- the title
 
-  const saveTitle = () => {
-    const next = title.trim();
+  const commitTitle = (raw: string) => {
+    const next = raw.trim();
     if (!next || next === node.title) {
       setTitle(node.title);
       return;
@@ -533,6 +545,15 @@ export function EditorPane({
       toast(`It could not be renamed (${e instanceof Error ? e.message : String(e)}).`, { error: true });
     }
   };
+  const saveTitle = () => commitTitle(title);
+  // On a phone the title is printed in the page: a tap on it asks for a new one here.
+  const [renameOpen, setRenameOpen] = useState(false);
+  const openRename = useCallback(() => setRenameOpen(true), []);
+  const phoneTitle = phone ? title : ''; // The wide title box is typed in: the page does not hear every keystroke.
+  const titlePlaceholder =`Untitled ${node.kind ?? 'chapter'}`;
+  useEffect(() => {
+    if (ready > 0) editor.current?.heading(phone && !focus ? { kicker, title: phoneTitle, placeholder: titlePlaceholder } : null);
+  }, [ready, phone, focus, kicker, phoneTitle, titlePlaceholder]);
 
   // ---- split
 
@@ -665,7 +686,7 @@ export function EditorPane({
       paragraphSpacing: prefs.paragraphSpacing,
       maxWidth: maxWidthOf(prefs.width),
       padding: phone ? 18 : 28,
-      page: { background: page.background, text: page.text, muted: page.muted },
+      page: { background: page.background, text: page.text, muted: page.muted, headGold: page.headGold },
     }),
     [prefs, page, phone],
   );
@@ -746,34 +767,39 @@ export function EditorPane({
   };
 
   const deskTools: DeskTool[] = [
-    { key: 'settings', label: 'Writing settings', note: 'Font, size, spacing, width and page colour.', icon: 'format-size', onPress: () => setSettingsOpen(true) },
-    { key: 'focus', label: 'Focus mode', note: 'Only the page; the typewriter keeps your line steady.', icon: 'target', on: focus, onPress: () => setFocusMode(!focus) },
-    { key: 'listen', label: 'Listen', note: 'The chapter read aloud by this phone’s voice, from the caret.', icon: 'headphones', on: listen !== null, onPress: () => (listen ? stopListening() : void startListening()) },
-    { key: 'pencil', label: 'Red pencil', note: 'Echoes, long sentences and fillers, marked: never changed.', icon: 'pencil', on: lens === 'pencil', onPress: () => setLens(lens === 'pencil' ? 'none' : 'pencil') },
-    { key: 'voices', label: 'Voices', note: 'Each line of dialogue in its speaker’s colour; narration dimmed.', icon: 'account-voice', on: lens === 'voices', onPress: () => { Keyboard.dismiss(); setLens(lens === 'voices' ? 'none' : 'voices'); } },
-    { key: 'gap', label: 'Leave a gap', note: 'Mark a place to come back to: [[ ]] at the caret, or around your words.', icon: 'note-text-outline', onPress: () => editor.current?.gap() },
-    { key: 'history', label: 'Version history', note: 'Earlier versions of this chapter: compare, restore, or save one now.', icon: 'history', onPress: () => setHistoryOpen(true) },
-    { key: 'drafts', label: 'Drafts', note: 'Other drafts of this chapter: only the one in use counts.', icon: 'file-multiple-outline', onPress: () => setDraftsOpen(true) },
-    { key: 'find', label: 'Find and replace', note: 'Every match, with Replace and Replace all.', icon: 'magnify', onPress: () => setFindOpen(true) },
-    {
-      key: 'margin',
-      label: 'The margin',
-      note: 'Index cards: last time, this chapter’s plan, its beats, who is on the page, threads here.',
-      icon: 'cards-outline',
-      on: roomForMargin ? marginBeside : undefined,
-      onPress: () => (roomForMargin ? setMarginBeside(!marginBeside) : setMarginOpen(true)),
-    },
-    { key: 'rhythm', label: 'Rhythm', note: 'The chapter’s sentence lengths as a waveform; runs of one beat marked.', icon: 'waveform', onPress: () => void saveNow().then(() => setRhythmOpen(true)) },
-    { key: 'lapse', label: 'Time-lapse', note: 'Watch the chapter grow across its saved copies.', icon: 'movie-open-outline', onPress: () => void saveNow().then(() => setLapseOpen(true)) },
+    { key: 'focus', group: 'quick', label: 'Focus mode', short: 'Focus', hint: 'Only the page', note: 'Only the page; the typewriter keeps your line steady.', icon: 'target', on: focus, onPress: () => setFocusMode(!focus) },
+    { key: 'sprint', group: 'quick', label: 'Writing sprint', short: 'Sprint', hint: 'Write against the clock', note: 'Pick a length and write without stopping.', icon: 'timer-outline', on: sprintOn, onPress: () => (sprintOn ? setFocusMode(true) : setSprintOpen(true)) },
+    { key: 'listen', group: 'quick', label: 'Listen', hint: 'Hear the chapter', note: 'The chapter read aloud by this phone’s voice, from the caret.', icon: 'headphones', on: listen !== null, onPress: () => (listen ? stopListening() : void startListening()) },
+    { key: 'find', group: 'quick', label: 'Find and replace', short: 'Find', hint: 'Every match', note: 'Every match, with Replace and Replace all.', icon: 'magnify', onPress: () => setFindOpen(true) },
+    { key: 'gap', group: 'write', label: 'Leave a gap', hint: 'Mark a hole to fill later', note: 'Mark a place to come back to: [[ ]] at the caret, or around your words.', icon: 'note-text-outline', onPress: () => editor.current?.gap() },
     {
       key: 'note',
+      group: 'write',
       label: 'A note for next time',
+      hint: note ? note.text : 'Leave yourself a line',
       note: note ? `Pinned: ${note.text}` : 'One line for when you come back: what happens next.',
       icon: 'pin-outline',
       on: note !== undefined,
       onPress: () => setNoteSheet({ leaving: false }),
     },
-    { key: 'nudges', label: 'Stuck? nudges', note: 'After 40 seconds still, one prompt from your plan or the last line. Never writes.', icon: 'lightbulb-on-outline', on: nudgesOn, onPress: () => setNudgesOn(!nudgesOn) },
+    { key: 'nudges', group: 'write', label: 'Stuck? nudges', hint: 'A prompt when you pause', note: 'After 40 seconds still, one prompt from your plan or the last line. Never writes.', icon: 'lightbulb-on-outline', on: nudgesOn, switch: true, onPress: () => setNudgesOn(!nudgesOn) },
+    { key: 'pencil', group: 'revise', label: 'Red pencil', hint: 'Echoes, long sentences, fillers', note: 'Echoes, long sentences and fillers, marked: never changed.', icon: 'pencil', on: lens === 'pencil', onPress: () => setLens(lens === 'pencil' ? 'none' : 'pencil') },
+    { key: 'voices', group: 'revise', label: 'Voices', hint: 'Dialogue in each speaker’s colour', note: 'Each line of dialogue in its speaker’s colour; narration dimmed.', icon: 'account-voice', on: lens === 'voices', onPress: () => { Keyboard.dismiss(); setLens(lens === 'voices' ? 'none' : 'voices'); } },
+    { key: 'rhythm', group: 'revise', label: 'Rhythm', hint: 'See sentence length', note: 'The chapter’s sentence lengths as a waveform; runs of one beat marked.', icon: 'waveform', onPress: () => void saveNow().then(() => setRhythmOpen(true)) },
+    { key: 'history', group: 'back', label: 'Version history', hint: 'Return to an earlier save', note: 'Earlier versions of this chapter: compare, restore, or save one now.', icon: 'history', onPress: () => setHistoryOpen(true) },
+    { key: 'drafts', group: 'back', label: 'Drafts', hint: 'Try a different version', note: 'Other drafts of this chapter: only the one in use counts.', icon: 'file-multiple-outline', onPress: () => setDraftsOpen(true) },
+    { key: 'lapse', group: 'back', label: 'Time-lapse', hint: 'Watch the chapter grow', note: 'Watch the chapter grow across its saved copies.', icon: 'movie-open-outline', onPress: () => void saveNow().then(() => setLapseOpen(true)) },
+    {
+      key: 'margin',
+      group: 'back',
+      label: 'The margin',
+      hint: 'Plan, beats and threads beside the text',
+      note: 'Index cards: last time, this chapter’s plan, its beats, who is on the page, threads here.',
+      icon: 'cards-outline',
+      on: roomForMargin ? marginBeside : undefined,
+      onPress: () => (roomForMargin ? setMarginBeside(!marginBeside) : setMarginOpen(true)),
+    },
+    { key: 'settings', group: 'settings', label: 'Writing settings', hint: 'Font, size, page colour', note: 'Font, size, spacing, width and page colour.', icon: 'format-size', onPress: () => setSettingsOpen(true) },
   ];
 
   const tool = (icon: IconName, label: string, onPress: () => void, active = false, disabled = false) => (
@@ -814,6 +840,26 @@ export function EditorPane({
     </>
   );
 
+  // On a phone the nudge is a small chip by the footer (or above the keys), opening a sheet: never over the text.
+  const stuckChip =
+    stuck && editable && phone && stuckNudges.length > 0 ? (
+      <Pressable accessibilityRole="button" accessibilityLabel="Stuck? A nudge" onPress={() => setNudgeAt(0)} style={styles.stuckChip} hitSlop={6}>
+        <Icon name="lightbulb-on-outline" size={16} color={colors.gold} />
+        <Text style={styles.stuckText}>Stuck?</Text>
+      </Pressable>
+    ) : null;
+  // The sheet opens only from a tap on the chip, and is not tied to `stuck`: opening it blurs the page, which would end it.
+  const nudgeNow = nudgeAt !== null && stuckNudges.length > 0 ? stuckNudges[nudgeAt % stuckNudges.length] : null;
+  const draftsChip =
+    drafts.others > 0 ? (
+      <Pressable accessibilityRole="button" accessibilityLabel="Drafts of this chapter" onPress={() => setDraftsOpen(true)} style={styles.draftChip} hitSlop={6}>
+        <Icon name="file-multiple-outline" size={14} color={colors.sky} />
+        <Text style={styles.draftText} numberOfLines={1}>
+          {drafts.active} · {drafts.others} {drafts.others === 1 ? 'other' : 'others'}
+        </Text>
+      </Pressable>
+    ) : null;
+
   return (
     <View style={styles.pane}>
       {focus && (
@@ -823,25 +869,39 @@ export function EditorPane({
           <OutlineButton label="Exit focus" icon="fullscreen-exit" compact onPress={() => setFocusMode(false)} />
         </View>
       )}
-      <View style={[styles.header, focus && styles.hidden]}>
+      {phone && (
+        <View style={[styles.slim, focus && styles.hidden]}>
+          {onBack && (
+            <Pressable accessibilityRole="button" accessibilityLabel="Contents: back to the chapters" onPress={() => void leave()} style={styles.slimButton}>
+              <Icon name="format-list-bulleted" size={22} color={colors.text} />
+              <Text style={styles.slimText}>Contents</Text>
+            </Pressable>
+          )}
+          <View style={styles.flex}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${kicker}, ${title || titlePlaceholder}. The chapters`}
+              onPress={() => setSwitcherOpen(true)}
+              style={styles.slimTitle}
+            >
+              <Text style={styles.slimTitleText} numberOfLines={1}>
+                {`${kicker.replace(/^CHAPTER /, '')} · ${title || titlePlaceholder}`}
+              </Text>
+              <Icon name="chevron-down" size={18} color={colors.gold} />
+            </Pressable>
+            {draftsChip}
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Desk: the writing tools, find and more" onPress={() => setDeskOpen(true)} style={styles.slimButton}>
+            <Icon name="toolbox-outline" size={22} color={colors.gold} />
+            <Text style={[styles.slimText, { color: colors.gold }]}>Desk</Text>
+          </Pressable>
+        </View>
+      )}
+      <View style={[styles.header, (focus || phone) && styles.hidden]}>
         {onBack && <IconButton icon="arrow-left" label="Back to the contents" onPress={() => void leave()} />}
         <View style={styles.flex}>
-          {phone ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={`${kicker}. The chapters`} onPress={() => setSwitcherOpen(true)} style={styles.kickerButton} hitSlop={8}>
-              <Text style={styles.kicker}>{kicker}</Text>
-              <Icon name="chevron-down" size={16} color={colors.gold} />
-            </Pressable>
-          ) : (
-            <Text style={styles.kicker}>{kicker}</Text>
-          )}
-          {drafts.others > 0 && (
-            <Pressable accessibilityRole="button" onPress={() => setDraftsOpen(true)} style={styles.draftChip} hitSlop={6}>
-              <Icon name="file-multiple-outline" size={14} color={colors.sky} />
-              <Text style={styles.draftText} numberOfLines={1}>
-                {drafts.active} · {drafts.others} {drafts.others === 1 ? 'other' : 'others'}
-              </Text>
-            </Pressable>
-          )}
+          <Text style={styles.kicker}>{kicker}</Text>
+          {draftsChip}
           <TextInput
             value={title}
             onChangeText={setTitle}
@@ -856,20 +916,16 @@ export function EditorPane({
           />
         </View>
         <IconButton icon="magnify" label="Find and replace" onPress={() => setFindOpen((v) => !v)} color={findOpen ? colors.gold : colors.text} />
-        {phone ? (
-          <IconButton icon="toolbox-outline" label="Desk: the writing tools" onPress={() => setDeskOpen(true)} color={colors.gold} />
-        ) : (
-          // The desk's tools as icons on a wide screen (#100).
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.deskIcons}>
-            {deskTools
-              .filter((t) => t.key !== 'find')
-              .map((t) => (
-                <IconButton key={t.key} icon={t.icon} label={t.label} onPress={t.onPress} color={t.on ? colors.gold : colors.text} />
-              ))}
-          </ScrollView>
-        )}
+        {/* The desk's tools as icons on a wide screen (#100). */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.deskIcons}>
+          {deskTools
+            .filter((t) => t.key !== 'find' && t.key !== 'sprint')
+            .map((t) => (
+              <IconButton key={t.key} icon={t.icon} label={t.label} onPress={t.onPress} color={t.on ? colors.gold : colors.text} />
+            ))}
+        </ScrollView>
       </View>
-      <View style={[styles.ornament, focus && styles.hidden]}>
+      <View style={[styles.ornament, (focus || phone) && styles.hidden]}>
         <View style={styles.rule} />
         <Icon name="rhombus-outline" size={14} />
         <View style={styles.rule} />
@@ -877,7 +933,7 @@ export function EditorPane({
 
       {!focus && !tray && <TitleIdeas ideas={ideas} onPick={pickTitle} />}
       {!focus && !tray && <InChapterStrip present={present} company={company} colourOf={castColour} onOpen={setGlanceOpen} />}
-      {editable && !focus && !tray && (
+      {editable && !focus && !tray && !phone && (
         <ScrollView style={styles.toolbarScroll} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.toolbar} keyboardShouldPersistTaps="always">
           {toolbarButtons}
         </ScrollView>
@@ -980,6 +1036,7 @@ export function EditorPane({
           onError={(m) => toast(`The editor reported a problem (${m}).`, { error: true })}
           onLens={setLensSummary}
           onChapterEnd={(a) => void onChapterEnd(a)}
+          onHeadingTap={openRename}
         />
         {editable && <DaySeal today={written.today} goal={goals.daily} />}
         {editable && (
@@ -988,7 +1045,7 @@ export function EditorPane({
             target={lib.library.novel(novelId)?.targetWordCount ?? null}
           />
         )}
-        {stuck && editable && (
+        {stuck && editable && !phone && (
           <View style={styles.nudgeSpot} pointerEvents="box-none">
             <NudgeChip
               key={nudgeRound}
@@ -1015,6 +1072,7 @@ export function EditorPane({
         <SprintCard lib={lib} result={sprint.result} />
       ) : focus ? null : tray ? (
         <View style={styles.tray}>
+          {stuckChip && <View style={styles.stuckRow}>{stuckChip}</View>}
           {glance ? (
             <GlanceStrip card={glance} colour={castColour(glance.id)} onOpen={() => setGlanceOpen(glance.id)} />
           ) : (
@@ -1040,6 +1098,8 @@ export function EditorPane({
           weekly={goals.weekly}
           onGoals={() => setGoalsOpen(true)}
           sprint={<SprintButton lib={lib} />}
+          compact={phone}
+          extra={stuckChip}
         />
       ) : (
         <View style={styles.keyboardBar}>
@@ -1072,7 +1132,40 @@ export function EditorPane({
           onPress: () => editor.current?.command('align', a),
         }))}
       />
+      <PromptSheet
+        visible={renameOpen}
+        title="Rename"
+        label="Title"
+        initial={title}
+        confirmLabel="Rename"
+        onSubmit={(v) => {
+          setRenameOpen(false);
+          commitTitle(v);
+        }}
+        onClose={() => setRenameOpen(false)}
+      />
+      <Sheet
+        visible={nudgeNow !== null}
+        onClose={() => setNudgeAt(null)}
+        title="Stuck?"
+        footer={
+          <>
+            <OutlineButton label="Another" icon="refresh" onPress={() => setNudgeAt((nudgeAt ?? 0) + 1)} style={styles.flex} />
+            <GoldButton
+              label="Back to it"
+              onPress={() => {
+                setNudgeAt(null);
+                setNudgeRound((r) => r + 1);
+              }}
+              style={styles.flex}
+            />
+          </>
+        }
+      >
+        <Text style={styles.message}>{nudgeNow?.text}</Text>
+      </Sheet>
       <DeskSheet visible={deskOpen} tools={deskTools} onClose={() => setDeskOpen(false)} />
+      <SprintSheet lib={lib} visible={sprintOpen} onClose={() => setSprintOpen(false)} />
       <ChapterSwitcher visible={switcherOpen} nodes={nodes} currentId={node.id} onOpen={openOther} onClose={() => setSwitcherOpen(false)} />
       <VersionHistorySheet
         visible={historyOpen}
@@ -1307,8 +1400,15 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   focusBar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
   pageFocus: { marginHorizontal: 0, borderWidth: 0, borderRadius: 0 },
+  slim: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm, minHeight: 56 },
+  slimButton: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xs },
+  slimText: { fontFamily: fonts.ui, fontSize: 11, color: colors.muted },
+  slimTitle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  slimTitleText: { flexShrink: 1, fontFamily: fonts.display, fontSize: 17, color: colors.text },
+  stuckRow: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: space.md },
+  stuckChip: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: space.sm },
+  stuckText: { fontFamily: fonts.ui, fontSize: 13, color: colors.gold },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.sm },
-  kickerButton: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 2 },
   draftChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, alignSelf: 'center', marginTop: 2, maxWidth: '100%' },
   draftText: { fontFamily: fonts.ui, fontSize: 12, color: colors.sky },
   kicker: { fontFamily: fonts.ui, fontSize: 12, letterSpacing: 2, color: colors.gold, textAlign: 'center' },

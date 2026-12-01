@@ -12,10 +12,10 @@ const WebView = WebViewClass as unknown as ComponentType<WebViewProps & { ref?: 
 
 import type { JsonMap } from '../domain/json';
 import type { Lens, LensSummary } from '../../editor-web/lenses';
-import type { Atmosphere, ChapterEndAction, ChapterEndInfo } from '../../editor-web/extras';
+import type { Atmosphere, ChapterEndAction, ChapterEndInfo, ChapterHeadingInfo } from '../../editor-web/extras';
 import { editorPageHtml } from './editorPage.generated';
 
-export type { Atmosphere, ChapterEndAction, ChapterEndInfo, Lens, LensSummary };
+export type { Atmosphere, ChapterEndAction, ChapterEndInfo, ChapterHeadingInfo, Lens, LensSummary };
 
 export type EditorUiState = {
   bold: boolean;
@@ -60,7 +60,7 @@ export type EditorLook = {
   paragraphSpacing: number;
   maxWidth: number | null;
   padding: number;
-  page: { background: string; text: string; muted: string };
+  page: { background: string; text: string; muted: string; headGold: string };
 };
 
 const fontFamilies = {
@@ -109,6 +109,8 @@ export type ChapterEditorHandle = {
   ink(on: boolean, before?: string[] | null): void;
   /** What is below the last line: the next chapter, or the end so far (null: nothing). */
   chapterEnd(info: ChapterEndInfo | null): void;
+  /** Above the first line: the kicker, the title (tap: rename) and the rule (null: none). Hidden in focus mode. */
+  heading(info: ChapterHeadingInfo | null): void;
   /** Puts text in over the `replace` characters before the caret (a name key). */
   insert(replace: number, text: string): void;
   /** Writes `lines` at the end of the chapter, a paragraph each, the caret after (one Undo takes them back). */
@@ -127,6 +129,8 @@ type Props = {
   onLens?: (summary: LensSummary) => void;
   /** The button below the last line was pressed. */
   onChapterEnd?: (action: ChapterEndAction) => void;
+  /** The chapter's title above the first line was tapped. */
+  onHeadingTap?: () => void;
 };
 
 export const ChapterEditor = forwardRef<ChapterEditorHandle, Props>(function ChapterEditor(props, ref) {
@@ -148,7 +152,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, Props>(function Cha
         look.maxWidth ? `${look.maxWidth}px` : '100%'
       }; --pad: ${look.padding}px; --para: ${(look.paragraphSpacing * look.lineHeight).toFixed(2)}em; --font: ${
         fontFamilies[look.font]
-      }; --page: ${look.page.background}; --text: ${look.page.text}; --muted: ${look.page.muted}; }`;
+      }; --page: ${look.page.background}; --text: ${look.page.text}; --muted: ${look.page.muted}; --head-gold: ${look.page.headGold}; }`;
       post({ type: 'style', css });
     },
     [post],
@@ -208,6 +212,7 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, Props>(function Cha
       spine: (on) => post({ type: 'spine', on }),
       ink: (on, before) => post(before === undefined ? { type: 'ink', on } : { type: 'ink', on, before }),
       chapterEnd: (info) => post({ type: 'chapterEnd', info }),
+      heading: (info) => post({ type: 'heading', info }),
       insert: (replace, text) => post({ type: 'insert', replace, text }),
       appendLines: (lines) => post({ type: 'appendLines', lines }),
     }),
@@ -257,6 +262,9 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, Props>(function Cha
           break;
         case 'chapterEndTap':
           p.onChapterEnd?.(m.action as ChapterEndAction);
+          break;
+        case 'headingTap':
+          p.onHeadingTap?.();
           break;
       }
     },

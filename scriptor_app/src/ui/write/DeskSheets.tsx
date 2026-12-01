@@ -175,35 +175,94 @@ export function WritingSettingsSheet({
   );
 }
 
-export type DeskTool = { key: string; label: string; note: string; icon: IconName; on?: boolean; onPress: () => void };
+export type DeskGroup = 'quick' | 'write' | 'revise' | 'back' | 'settings';
+/** `note` is the long line (wide-screen label, screen reader hint); `hint` is the short line under the name on the phone. */
+export type DeskTool = { key: string; label: string; note: string; hint: string; group: DeskGroup; short?: string; icon: IconName; on?: boolean; switch?: boolean; onPress: () => void };
 
-/** THE DESK (#99): every tool by name, with a line on what it does. */
+const deskGroups = [
+  { group: 'write', title: 'WRITE' },
+  { group: 'revise', title: 'REVISE' },
+  { group: 'back', title: 'LOOK BACK' },
+] as const;
+
+/** THE DESK (#99): four quick buttons, the tools in three groups, then Writing settings. Fits a phone without scrolling. */
 export function DeskSheet({ visible, tools, onClose }: { visible: boolean; tools: DeskTool[]; onClose: () => void }) {
+  const run = (t: DeskTool) => {
+    onClose();
+    t.onPress();
+  };
+  const row = (t: DeskTool, last: boolean) => (
+    <Pressable
+      key={t.key}
+      accessibilityRole={t.switch ? 'switch' : 'button'}
+      accessibilityLabel={t.label}
+      accessibilityHint={t.note}
+      accessibilityState={t.switch ? { checked: !!t.on } : t.on === undefined ? undefined : { selected: t.on }}
+      onPress={t.switch ? t.onPress : () => run(t)}
+      style={({ pressed }) => [styles.row, !last && styles.rowLine, pressed && { backgroundColor: colors.elevated }]}
+    >
+      <View style={styles.rowMain}>
+        <Icon name={t.icon} size={20} color={t.on && !t.switch ? colors.gold : colors.text} />
+        <View style={styles.flex}>
+          <Text style={styles.rowTitle} numberOfLines={1}>{t.label}</Text>
+          <Text style={styles.rowHint} numberOfLines={1}>{t.hint}</Text>
+        </View>
+      </View>
+      {t.switch && (
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden pointerEvents="none">
+          <Switch value={!!t.on} trackColor={{ true: colors.gold, false: colors.border }} thumbColor={colors.text} style={styles.rowSwitch} />
+        </View>
+      )}
+    </Pressable>
+  );
+  const shown: DeskGroup[] = ['quick', 'settings', ...deskGroups.map((g) => g.group)];
+  const settings = tools.find((t) => t.group === 'settings');
   return (
     <Sheet visible={visible} onClose={onClose} title="Desk">
-      {tools.map((t) => (
+      <View style={styles.quick}>
+        {tools
+          .filter((t) => t.group === 'quick')
+          .map((t) => (
+            <Pressable
+              key={t.key}
+              accessibilityRole="button"
+              accessibilityLabel={t.label}
+              accessibilityHint={t.note}
+              accessibilityState={t.on === undefined ? undefined : { selected: t.on }}
+              onPress={() => run(t)}
+              style={({ pressed }) => [styles.quickBtn, t.on && styles.quickOn, pressed && { backgroundColor: colors.elevated }]}
+            >
+              <Icon name={t.icon} size={26} color={colors.gold} />
+              <Text style={[styles.quickText, t.on && { color: colors.gold }]} numberOfLines={1}>{t.short ?? t.label}</Text>
+            </Pressable>
+          ))}
+      </View>
+      {deskGroups.map(({ group, title }, gi) => {
+        // A tool whose group isn't shown here would vanish from the phone: it goes in the last group instead.
+        const list = tools.filter((t) => t.group === group || (gi === deskGroups.length - 1 && !shown.includes(t.group)));
+        return (
+          <View key={group}>
+            <Text style={styles.groupLabel} accessibilityRole="header">{title}</Text>
+            <View style={styles.groupCard}>{list.map((t, i) => row(t, i === list.length - 1))}</View>
+          </View>
+        );
+      })}
+      {settings && (
         <Pressable
-          key={t.key}
           accessibilityRole="button"
-          accessibilityState={t.on === undefined ? undefined : { checked: t.on }}
-          onPress={() => {
-            onClose();
-            t.onPress();
-          }}
-          style={({ pressed }) => [styles.tool, pressed && { backgroundColor: colors.elevated }]}
+          accessibilityLabel={settings.label}
+          accessibilityHint={settings.note}
+          onPress={() => run(settings)}
+          style={({ pressed }) => [styles.settings, pressed && { backgroundColor: colors.elevated }]}
         >
-          <View style={[styles.toolIcon, t.on && styles.toolIconOn]}>
-            <Icon name={t.icon} size={22} color={t.on ? colors.onGold : colors.gold} />
-          </View>
+          <Icon name={settings.icon} size={20} color={colors.gold} />
           <View style={styles.flex}>
-            <Text style={styles.toolTitle}>
-              {t.label}
-              {t.on ? ' · on' : ''}
-            </Text>
-            <Text style={styles.toolNote}>{t.note}</Text>
+            <Text style={styles.rowTitle}>{settings.label}</Text>
+            <Text style={styles.rowHint} numberOfLines={1}>{settings.hint}</Text>
           </View>
+          <Icon name="chevron-right" size={18} color={colors.muted} />
         </Pressable>
-      ))}
+      )}
     </Sheet>
   );
 }
@@ -334,11 +393,19 @@ const styles = StyleSheet.create({
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.sm },
   toggleTitle: { fontFamily: fonts.ui, fontSize: 16, color: colors.text },
   toggleNote: { fontFamily: fonts.ui, fontSize: 13, color: colors.muted },
-  tool: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: space.sm, borderRadius: radius.field },
-  toolIcon: { width: 44, height: 44, borderRadius: radius.field, alignItems: 'center', justifyContent: 'center', backgroundColor: '#2A2210' },
-  toolIconOn: { backgroundColor: colors.gold },
-  toolTitle: { fontFamily: fonts.ui, fontSize: 16, color: colors.text },
-  toolNote: { fontFamily: fonts.ui, fontSize: 13, color: colors.muted },
+  quick: { flexDirection: 'row', gap: space.sm, marginBottom: space.xs },
+  quickBtn: { flex: 1, minHeight: 76, alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
+  quickOn: { borderColor: colors.gold },
+  quickText: { fontFamily: fonts.ui, fontSize: 14, color: colors.text },
+  groupLabel: { fontFamily: fonts.ui, fontSize: 12, letterSpacing: 1.4, color: colors.muted, marginTop: space.sm, marginBottom: space.xs, paddingHorizontal: 4 },
+  groupCard: { borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 48 },
+  rowLine: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, paddingHorizontal: space.md, paddingVertical: 4 },
+  rowSwitch: { marginRight: space.sm },
+  rowTitle: { fontFamily: fonts.ui, fontSize: 15, color: colors.text },
+  rowHint: { fontFamily: fonts.ui, fontSize: 12.5, color: colors.muted },
+  settings: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 48, marginTop: space.sm, paddingHorizontal: space.md, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
   listen: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -24,10 +24,11 @@ export const writingWidths = [
 export type WritingWidth = (typeof writingWidths)[number]['key'];
 
 export const writingPages = [
-  { key: 'app', label: 'As the app', background: '#13161F', text: '#F8FAFC', muted: '#94A3B8' },
-  { key: 'light', label: 'Light', background: '#FFFDF9', text: '#25211C', muted: '#6F675C' },
-  { key: 'sepia', label: 'Sepia', background: '#F4ECD8', text: '#4A3A28', muted: '#6E5B43' },
-  { key: 'dark', label: 'Dark', background: '#191714', text: '#ECE7DE', muted: '#A0978A' },
+  // headGold: the gold of the chapter heading printed in the page; a darker one where the page is light.
+  { key: 'app', label: 'As the app', background: '#13161F', text: '#F8FAFC', muted: '#94A3B8', headGold: '#F3B63A' },
+  { key: 'light', label: 'Light', background: '#FFFDF9', text: '#25211C', muted: '#6F675C', headGold: '#8A5A0C' },
+  { key: 'sepia', label: 'Sepia', background: '#F4ECD8', text: '#4A3A28', muted: '#6E5B43', headGold: '#8A5A0C' },
+  { key: 'dark', label: 'Dark', background: '#191714', text: '#ECE7DE', muted: '#A0978A', headGold: '#F3B63A' },
 ] as const;
 export type WritingPage = (typeof writingPages)[number]['key'];
 

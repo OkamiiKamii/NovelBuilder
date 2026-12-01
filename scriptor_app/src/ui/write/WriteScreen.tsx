@@ -26,7 +26,7 @@ import { useLibrary, useLibraryRevision } from '../LibraryContext';
 import { colors, fonts, radius, sizeClassOf, space } from '../theme';
 import { useToast } from '../toast';
 import { EditorPane, type Jump } from './EditorPane';
-import { DayBookCard, DraftRoad, GapsCard, StoryLines } from './ContentsCards';
+import { DayBookCard, DraftRoad, GapsCard, ProgressStrip, StoryLines } from './ContentsCards';
 import { carryOnNode, dayBookOf, writingSessionOf } from '../../domain/desk/dayBook';
 import { displayTitle, nextNotesKey, readNextNotes } from '../../domain/desk/pageAround';
 import { storyCardOf, type StoryCard } from '../../domain/manuscript/storyboard';
@@ -40,7 +40,8 @@ import { onFind, takeEnd } from './pendingFind';
 import { sprintRunning, startWritingSprint } from './Sprint';
 import { sprintLengths } from '../../domain/goals/sprint';
 import { onInsert } from './pendingInsert';
-import { AreaTools } from '../search/AreaTools';
+import { openSearch, openTutorial } from '../search/opener';
+import { tutorialShownKey } from '../tutorial/TutorialSheet';
 
 export const lastNodeSetting = (novelId: string) => `write.lastNode.${novelId}`;
 
@@ -83,6 +84,12 @@ export function WriteScreen() {
   const [phoneView, setPhoneView] = useState<'contents' | 'editor'>('editor');
   const [jump, setJump] = useState<{ nodeId: string; to: Jump } | null>(endAsked ? { nodeId: endAsked, to: 'end' } : null);
   const [storyboard, setStoryboard] = useDeskSetting('write.storyboard', false);
+  // Local state, written without touchSettings: a library revision would rescan the whole novel for a fold.
+  const [dayBookOpen, setDayBookOpenNow] = useState(() => lib.settings.read('write.dayBookOpen') === true);
+  const setDayBookOpen = (on: boolean) => {
+    setDayBookOpenNow(on);
+    lib.saves.saveNow('setting:write.dayBookOpen', () => lib.settings.write('write.dayBookOpen', on));
+  };
 
   // The contents' cards and the storyboard: read only while the contents are on the screen.
   const contentsShown = !phone || phoneView === 'contents' || !selectedId;
@@ -132,7 +139,7 @@ export function WriteScreen() {
   // ---- the contents' actions
 
   const [menuFor, setMenuFor] = useState<StoryNode | null>(null);
-  const [bookMenu, setBookMenu] = useState(false);
+  const [moreMenu, setMoreMenu] = useState(false);
   const [goalsOpen, setGoalsOpen] = useState(false);
   const [todayOpen, setTodayOpen] = useState(false);
   const [addInto, setAddInto] = useState<{ parent: StoryNode | null } | null>(null);
@@ -249,37 +256,34 @@ export function WriteScreen() {
             {novel.title || 'Untitled novel'} · {totalWords.toLocaleString('en-US')} words
           </Text>
         </View>
-        <IconButton
-          icon={storyboard ? 'format-list-bulleted' : 'view-agenda-outline'}
-          label={storyboard ? 'Show the list' : 'Show the storyboard'}
-          onPress={() => setStoryboard(!storyboard)}
-          color={storyboard ? colors.gold : colors.text}
-        />
-        <IconButton icon="book-open-page-variant-outline" label="The book: read, details, publish" onPress={() => setBookMenu(true)} />
-        <IconButton icon="plus" label="Add a part or chapter" onPress={() => setAddInto({ parent: null })} bordered color={colors.gold} />
-        <AreaTools />
+        <GoldButton label="Add" icon="plus" compact spot="Add a part or chapter" accessibilityLabel="Add a part or chapter" style={styles.noGlow} onPress={() => setAddInto({ parent: null })} />
+        <IconButton icon="dots-horizontal" label="More: storyboard, read as a book, search, help" onPress={() => setMoreMenu(true)} />
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: (phone ? 0 : insets.bottom) + space.xl }}>
         {desk && (
           <>
-            <DayBookCard
+            <ProgressStrip
               book={desk.book}
               goal={desk.goal}
-              next={desk.next}
-              note={desk.note}
-              onCarryOn={() => desk.next && select(desk.next.id, 'end')}
-              onSetGoal={() => setGoalsOpen(true)}
-              onShare={() => setTodayOpen(true)}
+              words={totalWords}
+              target={novel.targetWordCount}
+              open={dayBookOpen}
+              onToggle={() => setDayBookOpen(!dayBookOpen)}
             />
-            <DraftRoad words={totalWords} target={novel.targetWordCount} />
-            <GapsCard
-              gaps={desk.gaps}
-              titleOf={(id) => {
-                const n = nodes.find((x) => x.id === id);
-                return n ? displayTitle(n) : '';
-              }}
-              onOpen={(g) => select(g.nodeId, { block: g.block, start: g.start, end: g.end })}
-            />
+            {dayBookOpen && (
+              <>
+                <DayBookCard
+                  book={desk.book}
+                  goal={desk.goal}
+                  next={desk.next}
+                  note={desk.note}
+                  onCarryOn={() => desk.next && select(desk.next.id, 'end')}
+                  onSetGoal={() => setGoalsOpen(true)}
+                  onShare={() => setTodayOpen(true)}
+                />
+                <DraftRoad words={totalWords} target={novel.targetWordCount} />
+              </>
+            )}
           </>
         )}
         {order.length === 0 ? (
@@ -343,6 +347,16 @@ export function WriteScreen() {
             );
           })
         )}
+        {desk && (
+          <GapsCard
+            gaps={desk.gaps}
+            titleOf={(id) => {
+              const n = nodes.find((x) => x.id === id);
+              return n ? displayTitle(n) : '';
+            }}
+            onOpen={(g) => select(g.nodeId, { block: g.block, start: g.start, end: g.end })}
+          />
+        )}
       </ScrollView>
     </View>
   );
@@ -401,12 +415,15 @@ export function WriteScreen() {
       <GoalPledgeSheet visible={goalsOpen} novelId={novelId} words={totalWords} target={novel.targetWordCount} onClose={() => setGoalsOpen(false)} />
       <TodaysPageSheet visible={todayOpen} novelId={novelId} onClose={() => setTodayOpen(false)} />
       <ActionSheet
-        visible={bookMenu}
-        title="The book"
-        onClose={() => setBookMenu(false)}
+        visible={moreMenu}
+        title="More"
+        onClose={() => setMoreMenu(false)}
         actions={[
+          { label: storyboard ? 'Show the list' : 'Show the storyboard', icon: storyboard ? 'format-list-bulleted' : 'view-agenda-outline', onPress: () => setStoryboard(!storyboard) },
           { label: 'Read as a book and publish', icon: 'book-open-variant', onPress: () => router.navigate('/write/read') },
           { label: 'Book details', icon: 'book-edit-outline', onPress: () => router.navigate('/write/book') },
+          { label: 'Search, or go anywhere', icon: 'magnify', onPress: openSearch },
+          { label: 'Tutorial', icon: 'help-circle-outline', onPress: openTutorial, hidden: lib.settings.read(tutorialShownKey) === false },
         ]}
       />
       <ActionSheet visible={moving !== null} title="Move to" actions={moving ? moveTargets(moving) : []} onClose={() => setMoving(null)} />
@@ -448,6 +465,7 @@ const styles = StyleSheet.create({
   contentsHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.md },
   contentsTitle: { fontFamily: fonts.display, fontSize: 24, color: colors.gold },
   novelTitle: { fontFamily: fonts.ui, fontSize: 13, color: colors.muted },
+  noGlow: { boxShadow: 'none' },
   emptyContents: { alignItems: 'flex-start', gap: space.md, padding: space.md },
   group: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingHorizontal: space.md, marginTop: space.sm },
   groupRule: { flex: 1, height: 1, backgroundColor: colors.border },

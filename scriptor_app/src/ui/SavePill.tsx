@@ -7,11 +7,30 @@ import { saveLabel } from '../data/autosave';
 import { useLibrary, useSaveStatus } from './LibraryContext';
 import { colors, fonts, radius, space } from './theme';
 
-export function SavePill() {
+/** `compact`: a dot and one short word for a footer line; a failure still says "Not saved" in red, with Retry. */
+export function SavePill({ compact = false }: { compact?: boolean }) {
   const { saves } = useLibrary();
   const status = useSaveStatus();
   const failed = status.state === 'failed';
   const tone = failed ? colors.danger : status.state === 'saved' ? colors.sky : colors.gold;
+  if (compact) {
+    return (
+      <View
+        accessibilityRole="text"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={failed ? `${saveLabel(status.state)}. ${status.error ?? ''}` : saveLabel(status.state)}
+        style={styles.compact}
+      >
+        <View style={[styles.dot, { backgroundColor: tone }]} />
+        <Text style={[styles.label, { color: tone }]}>{compactLabel[status.state]}</Text>
+        {failed && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Retry saving" onPress={() => saves.retry()} style={styles.retry} hitSlop={6}>
+            <Text style={styles.retryText}>Retry</Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  }
   return (
     <View
       accessibilityRole="text"
@@ -37,7 +56,10 @@ export function SavePill() {
   );
 }
 
+const compactLabel = { saved: 'Saved', pending: 'Unsaved', saving: 'Saving…', failed: 'Not saved' } as const;
+
 const styles = StyleSheet.create({
+  compact: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -56,7 +56,7 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
       2: ['The ribbon at the right edge', null],
       3: [
         'On a phone, More opens the contents',
-        'The magnifier at the top of the Library, Write’s contents, Organize and Analytics searches the book and goes anywhere by name; the question mark beside it opens this tutorial.',
+        'The magnifier at the top of the Library, Organize and Analytics searches the book and goes anywhere by name; the question mark beside it opens this tutorial. In Write’s contents, both are in the ⋯ button (More: storyboard, read as a book, search, help).',
       ],
     },
   },
@@ -64,15 +64,15 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
     steps: {
       0: [
         'Add a chapter (or a scene inside one)',
-        'In the contents, press Add a part or chapter (or a scene inside one), then press it to write. Its title is typed at the top of the page. The chapter’s name at the top of the page lists every chapter, with Previous and Next.',
+        'In the contents, press Add a part or chapter (or a scene inside one), then press it to write. Its title is printed at the top of the page; tap it to rename. The top line’s “4 · Title” lists every chapter, with Previous and Next.',
       ],
       1: [
         'Beside the page (the panel button',
-        'Desk (the toolbox at the top; on a tablet, its buttons sit there) → The margin holds notes: how the chapter before ends, this chapter’s plan and beats, who is on the page and the threads that move here. A chapter with no words yet opens on them, under the first line, with a few ways in (or Plan this chapter); they go with your first word.',
+        'Desk (the button at the top right of Write; on a tablet, its buttons sit there) → The margin holds notes: how the chapter before ends, this chapter’s plan and beats, who is on the page and the threads that move here. A chapter with no words yet opens on them, under the first line, with a few ways in (or Plan this chapter); they go with your first word.',
       ],
       3: [
         'Use the text button for font',
-        'Desk → Writing settings sets the font, size and spacing; the magnifier above the page is Find and replace. While you type, bold, italic, lists and links wait in the ink tray over the keyboard. Desk → Red pencil marks echoes, long sentences and fillers under the words (nothing is changed); press Echoes, Long sentences or Fillers to go to the next one.',
+        'Desk → Writing settings sets the font, size and spacing; Desk → Find and replace searches the chapter and replaces. While you type, bold, italic, lists and links wait in a row over the keyboard. Desk → Red pencil marks echoes, long sentences and fillers under the words (nothing is changed); press Echoes, Long sentences or Fillers to go to the next one.',
       ],
       4: [
         'The frame button is focus mode',
@@ -81,7 +81,7 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
     },
     example: [
       'Type a scene, then press Ctrl',
-      'Type a scene, then press the magnifier above the page to find every “Kael”. Close the app mid-sentence: the words are there when you come back.',
+      'Type a scene, then open the Desk and press Find to find every “Kael”. Close the app mid-sentence: the words are there when you come back.',
     ],
   },
   namekeys: {
@@ -106,7 +106,7 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
     },
   },
   pagetools: {
-    where: ['In the editor: the buttons above the page', 'In the editor: the Desk (the toolbox at the top; on a tablet, its buttons sit there).'],
+    where: ['In the editor: the buttons above the page', 'In the editor: the Desk (the button at the top right; on a tablet, its buttons sit there).'],
     steps: {
       1: [
         'Listen: the chapter read aloud',
@@ -147,7 +147,7 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
     steps: {
       0: [
         'Open Read as a book from',
-        'In Write’s contents, press The book (the open book at the top), then Read as a book and publish.',
+        'In Write’s contents, press ⋯ (More: storyboard, read as a book, search, help), then Read as a book and publish.',
       ],
       3: ['Turn pages with the arrow keys', 'Turn pages with a swipe, or a tap near either edge; open the contents to jump.'],
     },
@@ -156,7 +156,7 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
     steps: {
       0: [
         'Open Book details and fill',
-        'In Write’s contents, press The book (the open book at the top), then Book details, and fill in what the book needs.',
+        'In Write’s contents, press ⋯ (More: storyboard, read as a book, search, help), then Book details, and fill in what the book needs.',
       ],
     },
   },

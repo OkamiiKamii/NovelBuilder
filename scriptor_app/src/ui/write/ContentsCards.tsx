@@ -151,6 +151,64 @@ function arc(cx: number, cy: number, r: number, share: number): string {
   return `M ${cx} ${cy - r} A ${r} ${r} 0 ${share > 0.5 ? 1 : 0} 1 ${x} ${y}`;
 }
 
+// ------------------------------------------------------------------------------------------- the folded progress strip
+
+/** One slim panel above the chapters: today's words and the run, this week's seven days, a thin road bar. Pressing it
+ * opens or folds the full day book and road (the caller shows them). Same numbers as the cards, no new logic. */
+export function ProgressStrip({
+  book,
+  goal,
+  words,
+  target,
+  open,
+  onToggle,
+}: {
+  book: DayBook;
+  goal: number | null;
+  words: number;
+  target: number | null;
+  open: boolean;
+  onToggle: () => void;
+}) {
+  const road = milestonesFor(target);
+  const end = road[road.length - 1].words;
+  const next = whereOnRoad(words, road).next;
+  const today = goal !== null && goal > 0 ? `Today ${formatNumber(book.today)} of ${formatNumber(goal)}` : `Today ${plural(book.today, 'word')}`;
+  const line1 = book.streak > 0 ? `${today} · ${dayBookHeadline(book)}` : today;
+  const week = book.days.slice(-7);
+  const road1 = `${formatNumber(words)} of ${formatNumber(end)}${next ? ` · next: ${next.name} ${formatNumber(next.words)}` : ' · the whole draft is written'}`;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: open }}
+      accessibilityLabel={`${line1}. This week: ${week.filter((d) => d.written).length} of ${week.filter((d) => !d.ahead).length} days written. ${road1}. ${open ? 'Hide' : 'Show'} the day book`}
+      onPress={onToggle}
+      style={({ pressed }) => [styles.strip, pressed && { backgroundColor: colors.elevated }]}
+    >
+      <View style={styles.stripTop}>
+        <Text style={styles.stripText} numberOfLines={1}>
+          {line1}
+        </Text>
+        <View style={styles.dots}>
+          {week.map((d) => (
+            <View key={d.key} style={[styles.dot, d.written ? styles.dotOn : null, d.today && styles.dotToday, d.ahead && styles.dotAhead]} />
+          ))}
+        </View>
+      </View>
+      <View style={styles.stripBottom}>
+        <Text style={styles.stripRoad} numberOfLines={2}>
+          {road1}
+        </Text>
+        <Text style={styles.stripToggle}>{open ? 'Hide' : 'Day book'}</Text>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.gold} />
+      </View>
+      <View style={styles.bar}>
+        <View style={[styles.barFill, { width: `${roadPosition(words, end) * 100}%` }]} />
+      </View>
+    </Pressable>
+  );
+}
+
 // --------------------------------------------------------------------------------------------- the road to the draft
 
 export function DraftRoad({ words, target }: { words: number; target: number | null }) {
@@ -340,6 +398,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   dayCard: { backgroundColor: '#15140F', gap: 6 },
+  strip: { minHeight: 72, marginHorizontal: space.md, marginBottom: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm, gap: 6, borderRadius: radius.panel, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background },
+  stripTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  stripText: { flex: 1, fontFamily: fonts.ui, fontSize: 13.5, color: colors.text },
+  dots: { flexDirection: 'row', gap: 5 },
+  dot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: colors.muted },
+  dotOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  dotAhead: { borderColor: colors.border, borderStyle: 'dashed' },
+  dotToday: { borderColor: colors.text },
+  bar: { height: 6, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: 3, backgroundColor: colors.gold },
+  stripBottom: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  stripToggle: { fontFamily: fonts.ui, fontSize: 12.5, color: colors.gold },
+  stripRoad: { flex: 1, fontFamily: fonts.ui, fontSize: 12.5, color: colors.muted },
   kicker: { fontFamily: fonts.ui, fontSize: 11, letterSpacing: 1.6, color: colors.gold },
   headline: { fontFamily: fonts.display, fontSize: 16, color: colors.text },
   muted: { fontFamily: fonts.ui, fontSize: 13, lineHeight: 19, color: colors.muted },
