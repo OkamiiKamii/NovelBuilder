@@ -1,6 +1,6 @@
 // GO ANYWHERE (FEATURES.md #356): search is not only for words. Typed into it, a place in the app comes first, under
 // "Go to": an area, a view, a chapter, a character, a place, a thread or an event by its name, a keepsake, the index. A
-// word a page is known by finds it too ("stats" is Analytics, "movie" the trailer). The scoring is a port of
+// word a page is known by finds it too ("stats" is Numbers, "movie" the trailer). The scoring is a port of
 // flutter_app/lib/features/search/jumps.dart (`jumpScore`, `jumpsFor`); the list is Scriptor's own places (its areas
 // and tabs, places.ts), with the Flutter app's names and words where it has the same page.
 
@@ -20,7 +20,7 @@ export const jumpsShown = 6;
 
 /** Words some pages are known by besides their names (the Flutter app's, by its paths). */
 export const knownAs: Readonly<Record<string, readonly string[]>> = {
-  '/progress/analytics': ['stats', 'statistics', 'streak', 'numbers'],
+  '/progress/analytics': ['stats', 'statistics', 'numbers', 'sessions', 'when', 'lengths'],
   '/visualize/plot': ['threads', 'arcs', 'lanes'],
   '/visualize/places': ['map', 'locations'],
   '/visualize/knowledge': ['secrets', 'knows'],
@@ -30,7 +30,7 @@ export const knownAs: Readonly<Record<string, readonly string[]>> = {
   '/write/book': ['details', 'dedication', 'blurb', 'synopsis', 'title'],
   '/plan/board': ['corkboard', 'cards', 'scenes'],
   '/settings': ['preferences', 'options', 'font', 'appearance', 'theme', 'export', 'import', 'backup'],
-  '/progress': ['goals', 'words', 'target', 'deadline'],
+  '/progress': ['goals', 'words', 'target', 'deadline', 'deadlines', 'tasks', 'streak', 'milestones'], // Today, the tab Analytics opens on; the Goals page is one tap further (a place only names a tab)
 };
 
 /** Scriptor's areas (DESIGN.md: five), by the Flutter app's path for each. */
@@ -81,7 +81,7 @@ const pageJumps: readonly [string, string, string, string][] = [
   ['/review/canon', 'Canon', 'Review', 'check-decagram-outline'],
   ['/review/continuity', 'Continuity', 'Review', 'spellcheck'],
   ['/review/proof', 'Proofreading', 'Review', 'text-search'],
-  ['/progress/analytics', 'Analytics', 'Analytics', 'chart-bar'],
+  ['/progress/analytics', 'Numbers', 'Analytics', 'chart-bar'],
   ['/keepsakes', 'Keepsakes', 'Analytics', 'gift-outline'],
   ['/write/read', 'Reader', 'Your book as a reader sees it', 'book-open-variant'],
   ['/write/book', 'Book details', 'The front and back of the book', 'book-information-variant'],

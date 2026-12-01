@@ -50,13 +50,13 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
   areas: {
     what: [
       'The Library is the shelf',
-      'Inside a novel, five areas along the bottom: Library, Write, Organize (with Plan, Visualize and Review as its sections), Analytics (with Progress and the Keepsakes) and Settings. The Library itself stands outside every novel, with Settings at its top.',
+      'Inside a novel, five areas along the bottom: Library, Write, Organize (with Plan, Visualize and Review as its sections), Analytics (Today, Numbers and Keepsakes) and Settings. The Library itself stands outside every novel, with Settings at its top.',
     ],
     steps: {
       2: ['The ribbon at the right edge', null],
       3: [
         'On a phone, More opens the contents',
-        'The magnifier at the top of the Library, Organize and Analytics searches the book and goes anywhere by name; in Organize the tutorial is ⋯ on its home page, then Help, and in the Library and Analytics the question mark beside the magnifier opens it. In Write’s contents, both are in the ⋯ button (More: storyboard, read as a book, search, help).',
+        'The magnifier at the top of the Library, Organize and Analytics searches the book and goes anywhere by name; in Analytics the tutorial is ⋯ then Help, in Organize ⋯ then Help on its home page, and in the Library the question mark beside the magnifier opens it. In Write’s contents, both are in the ⋯ button (More: storyboard, read as a book, search, help).',
       ],
     },
   },
@@ -309,11 +309,33 @@ export const lessonRewrites: Readonly<Record<string, LessonRewrite>> = {
       0: ['Open World → Categories & fields.', 'Open Organize → World → Types & fields.'],
     },
   },
-  progress: {
+  analytics: {
+    what: ['The numbers behind the book', 'Analytics → Numbers: how much you write, when, how the book is shaped and who is in it.'],
     steps: {
+      1: ['Read output, sessions and structure.', 'Pick a question: how much, when, how the book is shaped, who is in it.'],
+      3: ['The observations describe', 'What stands out describes; it does not judge.'],
+    },
+  },
+  progress: {
+    what: ['Your writing journal', 'Analytics → Today: your run of days, the road to the draft, goals, deadlines and tasks.'],
+    example: ['Target: 1,000 words a day.', 'Daily goal: 1,000 words. Today’s ring shows 640, and a deadline says 820 a day will finish on time.'],
+    steps: {
+      0: [
+        'At the top: the days',
+        'At the top of Today: the ring for today’s words, your run of days in a row, and Road to the draft: the manuscript against its target, and when you would finish at your pace of the last 30 days.',
+      ],
       1: [
         'A year of writing has a square',
-        'A year of writing has a square for each day, darker the more you wrote. Tap a day to see its words.',
+        'A year of writing, under All your progress on Today, has a square for each day, darker the more you wrote. Tap a day to see its words.',
+      ],
+      2: [
+        'How long it is',
+        'Under All your progress on Today: the manuscript among the lengths of fiction, its pages, and the words to the next length.',
+      ],
+      3: ['Milestones fill in', 'Under All your progress on Today, milestones fill in as you pass them; the next one says how far it is.'],
+      4: [
+        'Set daily and weekly',
+        'On Today, open Goals & deadlines (or tap the ring while no daily goal is set) to set daily and weekly word goals, or use the goal under the page in Write; add deadlines and tasks there.',
       ],
     },
   },

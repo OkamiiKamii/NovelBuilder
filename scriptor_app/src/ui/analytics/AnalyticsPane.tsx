@@ -1,4 +1,4 @@
-// PROJECT ANALYTICS (FEATURES.md #337): counts taken from the novel and stated as they are: plain statements of fact,
+// NUMBERS, four questions one at a time (was Analytics; FEATURES.md #337): counts taken from the novel and stated as they are: plain statements of fact,
 // writing output, sessions and streaks, the manuscript's structure, where each character appears and where each plot
 // thread develops, with charts and tables. Nothing is scored or judged; whether any of it is as intended is the
 // author's to say. Worked out only while this page is open, from what is already saved, a moment after it is drawn.
@@ -11,20 +11,31 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
 
 import { recentActivity } from '../../domain/activity';
-import { type Analytics, computeAnalytics, type PlaceWords } from '../../domain/analytics/analytics';
-import { Goal, grouped, mediumDay, type TrendPoint, WritingSession } from '../../domain/analytics/progress';
+import { type Analytics, computeAnalytics, type PlaceWords, pipeline } from '../../domain/analytics/analytics';
+import { computeProgress, Goal, grouped, mediumDay, type PeriodTotals, type TrendPoint, WritingSession } from '../../domain/analytics/progress';
+import { whenView } from '../../domain/analytics/when';
 import { characterPath } from '../../domain/characters/screens/create';
 import { str } from '../../domain/json';
 import { threadPath } from '../../domain/plot/plotService';
 import { ProgressSnapshot } from '../../domain/progression/snapshots';
 import { intOrNull } from '../../domain/records/jsonRecord';
+import { Novel } from '../../domain/records/novel';
+import { StoryNode } from '../../domain/records/storyNode';
 import { Muted, OutlineButton, Panel } from '../kit';
 import { formatDate } from '../library/NovelCard';
+import { WhenView } from './WhenView';
 import { useLibrary, useLibraryRevision } from '../LibraryContext';
 import { colors, fonts, space } from '../theme';
 import { lastNodeSetting } from '../write/WriteScreen';
 import { type OpenCast, useCast } from '../organize/useCast';
 
+/** What a period's net is made of: "1,200 written, 300 trimmed", or its sessions and writing days. */
+const periodDetail = (p: PeriodTotals) =>
+  p.sessions === 0
+    ? 'Nothing logged yet'
+    : p.removed > 0
+      ? `${grouped(p.added)} written, ${grouped(p.removed)} trimmed`
+      : `${countOf(p.sessions, 'session', 'sessions')} · ${days(p.activeDays)} with writing`;
 const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
 const countOf = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 /** "−1,200": a minus sign, not a hyphen, as the original writes a cut. */
@@ -66,16 +77,62 @@ function useAnalytics(open: OpenCast | null): Analytics | null {
   return result !== null && result.novelId === novelId ? result.analytics : null;
 }
 
+type Question = 'how' | 'when' | 'shape' | 'who';
+const questions: readonly { key: Question; label: string }[] = [
+  { key: 'how', label: 'How much do I write?' },
+  { key: 'when', label: 'When do I write?' },
+  { key: 'shape', label: 'How is the book shaped?' },
+  { key: 'who', label: 'Who is in it?' },
+];
+/** The question chosen, kept while the app runs so coming back to Numbers shows the same one. */
+let remembered: Question = 'how';
+const remember = (q: Question) => {
+  remembered = q;
+};
+
 export function AnalyticsPane() {
   const open = useCast();
   const lib = useLibrary();
   const router = useRouter();
   const a = useAnalytics(open);
   const [allCast, setAllCast] = useState(false);
-  if (open === null) return <Muted>Open a novel from the Library to see its analytics.</Muted>;
+  const [allObs, setAllObs] = useState(false);
+  const [question, setQuestion] = useState<Question>(remembered);
+  const [range, setRange] = useState<'day' | 'week'>('day');
+  const cast0 = open?.cast ?? null;
+  const [now] = useState(() => Date.now());
+  // Only the question on show is worked out; whenView reads the sessions again when the cast is read again.
+  const when = useMemo(
+    () =>
+      question === 'when' && cast0 !== null
+        ? whenView(cast0.snapshot.rows('writingSessions').map((r) => new WritingSession(r)), now)
+        : null,
+    [question, cast0, now],
+  );
+  // Scenes by stage and the completion line, worked out only when Shape is shown.
+  const shape = useMemo(() => {
+    if (question !== 'shape' || cast0 === null) return null;
+    const s = cast0.snapshot;
+    const nodes = s.rows('chapters').map((r) => new StoryNode(r));
+    const report = computeProgress({
+      targetWordCount: new Novel(s.project).targetWordCount,
+      nodes,
+      sessions: s.rows('writingSessions').map((r) => new WritingSession(r)),
+      goals: s.rows('goals').map((r) => new Goal(r)),
+      now,
+    });
+    const scenes = nodes.filter((n) => n.kind === 'scene');
+    const parts = pipeline.map((g) => ({ key: g.key, label: g.label, count: scenes.filter((n) => g.statuses.includes(n.status)).length }));
+    return { report, scenes: parts };
+  }, [question, cast0, now]);
+  if (open === null) return <Muted>Open a novel from the Library to see its numbers.</Muted>;
   if (a === null) return <Muted>Counting…</Muted>;
 
   const { output, sessions, structure, cast, threads } = a;
+  const choose = (q: Question) => {
+    remember(q);
+    setQuestion(q);
+  };
   const openChapter = (nodeId: string) => {
     lib.saves.saveNow(`setting:${lastNodeSetting(open.novelId)}`, () => lib.settings.write(lastNodeSetting(open.novelId), nodeId));
     router.navigate('/write');
@@ -85,7 +142,7 @@ export function AnalyticsPane() {
   const chapterTile = (label: string, place: PlaceWords | null) => (
     <Tile key={label} label={label} value={place === null ? '—' : grouped(place.words)} detail={place?.title ?? null}>
       {place !== null && (
-        <Pressable accessibilityRole="button" onPress={() => openChapter(place.nodeId)} hitSlop={8}>
+        <Pressable accessibilityRole="button" onPress={() => openChapter(place.nodeId)} hitSlop={8} style={styles.linkHit}>
           <Text style={styles.link}>Open Ch. {place.number}</Text>
         </Pressable>
       )}
@@ -94,173 +151,227 @@ export function AnalyticsPane() {
 
   return (
     <View style={styles.gap}>
-      <Text style={styles.title} accessibilityRole="header">
-        Analytics
-      </Text>
-      <Muted>
-        {`${grouped(output.totalWords)} ${output.totalWords === 1 ? 'word' : 'words'}` +
-          `${output.targetWords !== null ? ` · ${output.percent}% of ${grouped(output.targetWords)}` : ''}` +
-          ` · ${countOf(structure.chapters, 'chapter', 'chapters')} · ${countOf(cast.total, 'character', 'characters')}` +
-          ` · ${countOf(threads.total, 'plot thread', 'plot threads')}`}
-      </Muted>
+      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="What do you want to see">
+        {questions.map((q) => (
+          <Choice key={q.key} label={q.label} on={question === q.key} onPress={() => choose(q.key)} />
+        ))}
+      </View>
 
-      <Panel style={styles.panel}>
-        <Text style={styles.panelTitle} accessibilityRole="header">
-          Observations
-        </Text>
-        {a.observations.length === 0 ? (
-          <Text style={styles.body}>Nothing stands out in the numbers below.</Text>
-        ) : (
-          a.observations.map((line, i) => (
-            <Text key={i} style={styles.body}>
-              • {line}
-            </Text>
-          ))
-        )}
-      </Panel>
-
-      <RecentActivity novelId={open.novelId} />
-
-      <Heading text="Writing output" />
-      <Tiles>
-        <Tile
-          label="Words in the manuscript"
-          value={grouped(output.totalWords)}
-          detail={output.targetWords !== null ? `${output.percent}% of the ${grouped(output.targetWords)} target` : 'No target set'}
-        />
-        <Tile label="Words today" value={signed(output.today.net)} detail={countOf(output.today.sessions, 'session', 'sessions')} />
-        <Tile label="This week" value={signed(output.week.net)} detail={`${days(output.week.activeDays)} with writing`} />
-        <Tile label="This month" value={signed(output.month.net)} detail={`${days(output.month.activeDays)} with writing`} />
-        <Tile label="Average per writing day" value={signed(output.averagePerWritingDay)} detail={`over ${days(sessions.writingDays)}`} />
-        <Tile label="Average per day, last 30 days" value={signed(output.averagePerDayLast30)} />
-      </Tiles>
-      <TrendChart title="Net words per day, last 30 days" periodLabel="On" points={output.days} labelEvery={5} />
-      <TrendChart title="Net words per week, last 8 weeks" periodLabel="Week of" points={output.weeks} labelEvery={1} />
-
-      <Heading text="Sessions" />
-      <Tiles>
-        <Tile label="Writing sessions" value={`${sessions.count}`} detail={`${duration(sessions.totalMinutes)} in all`} />
-        <Tile label="Words per session" value={signed(sessions.averageWords)} />
-        <Tile label="Average session length" value={duration(sessions.averageMinutes)} />
-        <Tile
-          label="Most words in a session"
-          value={sessions.longestByWords === null ? '—' : grouped(sessions.longestByWords.words)}
-          detail={sessions.longestByWords === null ? null : mediumDay(sessions.longestByWords.day)}
-        />
-        <Tile
-          label="Longest session"
-          value={sessions.longestByTime === null ? '—' : duration(sessions.longestByTime.minutes)}
-          detail={sessions.longestByTime === null ? null : mediumDay(sessions.longestByTime.day)}
-        />
-        <Tile label="Current streak" value={days(sessions.currentStreak)} detail={`longest: ${days(sessions.longestStreak)}`} />
-      </Tiles>
-
-      <Heading text="Manuscript structure" />
-      <Tiles>
-        <Tile label="Chapters" value={`${structure.chapters}`} />
-        <Tile label="Scenes" value={`${structure.scenes}`} />
-        <Tile label="Average chapter length" value={grouped(structure.averageChapter)} detail="words, chapters with text" />
-        <Tile label="Average scene length" value={grouped(structure.averageScene)} detail="words, scenes with text" />
-        {chapterTile('Longest chapter', structure.longest)}
-        {chapterTile('Shortest chapter with text', structure.shortest)}
-      </Tiles>
-      <Panel style={styles.panel}>
-        <Text style={styles.panelTitle} accessibilityRole="header">
-          Chapters by stage
-        </Text>
-        <PartsBar label="Chapters by stage" parts={structure.pipeline} palette={stages} />
-      </Panel>
-      {structure.lengths.length > 0 && (
-        <Panel style={styles.panel}>
-          <Text style={styles.panelTitle} accessibilityRole="header">
-            Words per chapter, in reading order
-          </Text>
-          <ColumnChart
-            label="Words per chapter, in reading order"
-            words={(n) => `${grouped(n)} ${n === 1 ? 'word' : 'words'}`}
-            labelEvery={Math.max(1, Math.ceil(structure.lengths.length / 12))}
-            bars={structure.lengths.map((c) => ({
-              key: c.nodeId,
-              short: `${c.number}`,
-              label: `Chapter ${c.number}: ${c.title.trim().length === 0 ? 'Untitled chapter' : c.title}`,
-              value: c.words,
-              current: false,
-            }))}
-          />
-          <TableFold
-            label="Words per chapter, as a table"
-            columns={['Chapter', 'Words']}
-            rows={structure.lengths.map((c) => [`${c.number}. ${c.title}`, c.words])}
-          />
-        </Panel>
-      )}
-
-      <Heading text="Characters" />
-      <Muted>
-        {`${countOf(cast.total, 'character', 'characters')} · ${cast.appearing} ${cast.appearing === 1 ? 'appears' : 'appear'} in the ` +
-          'manuscript. A chapter counts when the character is linked in it, listed in its plan or named in its text: by their ' +
-          'name, an alias, or a part of their name no one else has (“Ilse” for Ilse Marrow), as Characters finds them.'}
-      </Muted>
-      {shown.map((row) => (
-        <Row key={row.id} title={row.name} subtitle={null} line={row.line} onOpen={() => router.navigate(characterPath(row.id) as never)}>
-          <View style={styles.gaugeRow}>
-            <View style={{ width: 80 }}>
-              <Gauge value={row.chapters.length / most} />
-            </View>
-            <Text style={styles.small}>{countOf(row.chapters.length, 'chapter', 'chapters')}</Text>
+      {question === 'how' && (
+        <>
+          <Muted>
+            {`${grouped(output.totalWords)} ${output.totalWords === 1 ? 'word' : 'words'}` +
+              `${output.targetWords !== null ? ` · ${output.percent}% of ${grouped(output.targetWords)}` : ''}` +
+              ` · ${signed(output.averagePerDayLast30)} a day over the last 30 days`}
+          </Muted>
+          <Tiles>
+            <Tile label="Today" value={signed(output.today.net)} detail={periodDetail(output.today)} />
+            <Tile label="This week" value={signed(output.week.net)} detail={periodDetail(output.week)} />
+            <Tile label="This month" value={signed(output.month.net)} detail={periodDetail(output.month)} />
+            <Tile label="Per writing day" value={signed(output.averagePerWritingDay)} detail={`over ${days(sessions.writingDays)}`} />
+          </Tiles>
+          <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel="Chart range">
+            {(['day', 'week'] as const).map((r) => (
+              <Pressable
+                key={r}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: range === r }}
+                onPress={() => setRange(r)}
+                style={[styles.segmentItem, range === r && styles.segmentOn]}
+              >
+                <Text style={[styles.segmentText, range === r && styles.segmentTextOn]}>{r === 'day' ? 'Day' : 'Week'}</Text>
+              </Pressable>
+            ))}
           </View>
-          <ChapterStrip total={structure.chapters} chapters={row.chapters} />
-          <Text style={styles.small}>
-            {[
-              row.distribution.length === 0 ? 'No appearances recorded' : `Chapters ${row.distribution}`,
-              ...(row.first !== null ? [`first Ch. ${row.first.number}`] : []),
-              ...(row.latest !== null ? [`latest Ch. ${row.latest.number}`] : []),
-              countOf(row.relationships, 'relationship', 'relationships'),
-              countOf(row.milestones, 'snapshot', 'snapshots'),
-            ].join(' · ')}
-          </Text>
-        </Row>
-      ))}
-      {cast.rows.length > 12 && (
-        <OutlineButton
-          label={allCast ? 'Show the twelve who appear most' : `Show all ${cast.rows.length}`}
-          compact
-          onPress={() => setAllCast(!allCast)}
-          style={styles.start}
+          {range === 'day' ? (
+            <TrendChart title="Net words per day, last 30 days" periodLabel="On" points={output.days} labelEvery={5} />
+          ) : (
+            <TrendChart title="Net words per week, last 8 weeks" periodLabel="Week of" points={output.weeks} labelEvery={1} />
+          )}
+          <Panel style={styles.panel}>
+            <Text style={styles.panelTitle} accessibilityRole="header">
+              What stands out
+            </Text>
+            {a.observations.length === 0 ? (
+              <Text style={styles.body}>Nothing stands out in the numbers yet.</Text>
+            ) : (
+              (allObs ? a.observations : a.observations.slice(0, 3)).map((line, i) => (
+                <Text key={i} style={styles.body}>
+                  {line}
+                </Text>
+              ))
+            )}
+            {a.observations.length > 3 && (
+              <OutlineButton label={allObs ? 'Show fewer' : `Show all ${a.observations.length}`} compact onPress={() => setAllObs(!allObs)} style={styles.start} />
+            )}
+          </Panel>
+          <RecentActivity novelId={open.novelId} />
+        </>
+      )}
+
+      {question === 'when' && when !== null && (
+        <WhenView
+          view={when}
+          tiles={
+            <Tiles>
+              <Tile label="Writing sessions" value={`${sessions.count}`} detail={`${duration(sessions.totalMinutes)} in all`} />
+              <Tile label="Words per session" value={signed(sessions.averageWords)} />
+              <Tile label="Average session length" value={duration(sessions.averageMinutes)} />
+              <Tile
+                label="Most words in a session"
+                value={sessions.longestByWords === null ? '—' : grouped(sessions.longestByWords.words)}
+                detail={sessions.longestByWords === null ? null : mediumDay(sessions.longestByWords.day)}
+              />
+              <Tile
+                label="Longest session"
+                value={sessions.longestByTime === null ? '—' : duration(sessions.longestByTime.minutes)}
+                detail={sessions.longestByTime === null ? null : mediumDay(sessions.longestByTime.day)}
+              />
+              <Tile label="Current streak" value={days(sessions.currentStreak)} detail={`longest: ${days(sessions.longestStreak)}`} />
+            </Tiles>
+          }
         />
       )}
 
-      <Heading text="Plot threads" />
-      <Tiles>
-        <Tile label="Plot threads" value={`${threads.total}`} />
-        <Tile label="Open mysteries" value={`${threads.openMysteries}`} />
-        <Tile label="Character arcs" value={`${threads.characterArcs}`} />
-      </Tiles>
-      <Panel style={styles.panel}>
-        <Text style={styles.panelTitle} accessibilityRole="header">
-          Threads by status
-        </Text>
-        <PartsBar label="Threads by status" parts={threads.groups} palette={series} />
-      </Panel>
-      {threads.rows.map((row) => (
-        <Row
-          key={row.id}
-          title={row.title}
-          subtitle={`${row.category} · ${row.statusLabel}`}
-          line={row.line}
-          onOpen={() => router.navigate(threadPath(row.id) as never)}
-        >
-          <ChapterStrip total={structure.chapters} chapters={row.chapters} />
-          <Text style={styles.small}>
-            {[
-              countOf(row.beats, 'development', 'developments'),
-              `${row.chapters.length} of ${structure.chapters} chapters (${Math.floor(row.density * 100 + 0.5)}%)`,
-              `written chapters since the latest: ${row.quietFor ?? '—'}`,
-            ].join(' · ')}
-          </Text>
-        </Row>
-      ))}
+      {question === 'shape' && (
+        <>
+          <Tiles>
+            <Tile label="Chapters" value={`${structure.chapters}`} />
+            <Tile label="Scenes" value={`${structure.scenes}`} />
+            <Tile label="Average chapter length" value={grouped(structure.averageChapter)} detail="words, chapters with text" />
+            <Tile label="Average scene length" value={grouped(structure.averageScene)} detail="words, scenes with text" />
+            {chapterTile('Longest chapter', structure.longest)}
+            {chapterTile('Shortest chapter with text', structure.shortest)}
+          </Tiles>
+          {shape !== null && (
+            <Muted>
+              {[
+                `${shape.report.chapters.completed} of ${shape.report.chapters.total} chapters complete`,
+                `${shape.report.scenes.completed} of ${shape.report.scenes.total} scenes complete`,
+                `${shape.report.daysWrittenLast30} of the last 30 days written`,
+              ].join(' · ')}
+            </Muted>
+          )}
+          <Panel style={styles.panel}>
+            <Text style={styles.panelTitle} accessibilityRole="header">
+              Chapters by stage
+            </Text>
+            <PartsBar label="Chapters by stage" parts={structure.pipeline} palette={stages} />
+            {shape !== null && shape.report.scenes.total > 0 && (
+              <>
+                <Text style={styles.panelTitle} accessibilityRole="header">
+                  Scenes by stage
+                </Text>
+                <PartsBar label="Scenes by stage" parts={shape.scenes} palette={stages} />
+              </>
+            )}
+          </Panel>
+          {structure.lengths.length > 0 && (
+            <Panel style={styles.panel}>
+              <Text style={styles.panelTitle} accessibilityRole="header">
+                Words per chapter, in reading order
+              </Text>
+              <ColumnChart
+                label="Words per chapter, in reading order"
+                words={(n) => `${grouped(n)} ${n === 1 ? 'word' : 'words'}`}
+                labelEvery={Math.max(1, Math.ceil(structure.lengths.length / 12))}
+                bars={structure.lengths.map((c) => ({
+                  key: c.nodeId,
+                  short: `${c.number}`,
+                  label: `Chapter ${c.number}: ${c.title.trim().length === 0 ? 'Untitled chapter' : c.title}`,
+                  value: c.words,
+                  current: false,
+                }))}
+              />
+              <TableFold
+                label="Words per chapter, as a table"
+                columns={['Chapter', 'Words']}
+                rows={structure.lengths.map((c) => [`${c.number}. ${c.title}`, c.words])}
+              />
+            </Panel>
+          )}
+        </>
+      )}
+
+      {question === 'who' && (
+        <>
+          <Heading text="Characters" />
+          <Muted>
+            {`${countOf(cast.total, 'character', 'characters')} · ${cast.appearing} ${cast.appearing === 1 ? 'appears' : 'appear'} in the ` +
+              'manuscript. A chapter counts when the character is linked in it, listed in its plan or named in its text: by their ' +
+              'name, an alias, or a part of their name no one else has (“Ilse” for Ilse Marrow), as Characters finds them.'}
+          </Muted>
+          {shown.map((row) => (
+            <Row key={row.id} title={row.name} subtitle={null} line={row.line} onOpen={() => router.navigate(characterPath(row.id) as never)}>
+              <View style={styles.gaugeRow}>
+                <View style={{ width: 80 }}>
+                  <Gauge value={row.chapters.length / most} />
+                </View>
+                <Text style={styles.small}>{countOf(row.chapters.length, 'chapter', 'chapters')}</Text>
+              </View>
+              <ChapterStrip total={structure.chapters} chapters={row.chapters} />
+              <Text style={styles.small}>
+                {[
+                  row.distribution.length === 0 ? 'No appearances recorded' : `Chapters ${row.distribution}`,
+                  ...(row.first !== null ? [`first Ch. ${row.first.number}`] : []),
+                  ...(row.latest !== null ? [`latest Ch. ${row.latest.number}`] : []),
+                  countOf(row.relationships, 'relationship', 'relationships'),
+                  countOf(row.milestones, 'snapshot', 'snapshots'),
+                ].join(' · ')}
+              </Text>
+            </Row>
+          ))}
+          {cast.rows.length > 12 && (
+            <OutlineButton
+              label={allCast ? 'Show the twelve who appear most' : `Show all ${cast.rows.length}`}
+              compact
+              onPress={() => setAllCast(!allCast)}
+              style={styles.start}
+            />
+          )}
+
+          <Heading text="Plot threads" />
+          <Tiles>
+            <Tile label="Plot threads" value={`${threads.total}`} />
+            <Tile label="Open mysteries" value={`${threads.openMysteries}`} />
+            <Tile label="Character arcs" value={`${threads.characterArcs}`} />
+          </Tiles>
+          <Panel style={styles.panel}>
+            <Text style={styles.panelTitle} accessibilityRole="header">
+              Threads by status
+            </Text>
+            <PartsBar label="Threads by status" parts={threads.groups} palette={series} />
+          </Panel>
+          {threads.rows.map((row) => (
+            <Row
+              key={row.id}
+              title={row.title}
+              subtitle={`${row.category} · ${row.statusLabel}`}
+              line={row.line}
+              onOpen={() => router.navigate(threadPath(row.id) as never)}
+            >
+              <ChapterStrip total={structure.chapters} chapters={row.chapters} />
+              <Text style={styles.small}>
+                {[
+                  countOf(row.beats, 'development', 'developments'),
+                  `${row.chapters.length} of ${structure.chapters} chapters (${Math.floor(row.density * 100 + 0.5)}%)`,
+                  `written chapters since the latest: ${row.quietFor ?? '—'}`,
+                ].join(' · ')}
+              </Text>
+            </Row>
+          ))}
+        </>
+      )}
     </View>
+  );
+}
+
+/** A question chip: one of four, 48 high. */
+function Choice({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={[styles.choice, on && styles.choiceOn]}>
+      <Text style={[styles.choiceText, on && styles.choiceTextOn]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -527,7 +638,7 @@ function TableFold({ label, columns, rows }: { label: string; columns: readonly 
   const [shown, setShown] = useState(false);
   return (
     <View style={styles.gapSm}>
-      <OutlineButton label={shown ? 'Hide the table' : 'Show as a table'} icon="table" compact tone="muted" onPress={() => setShown(!shown)} style={styles.start} />
+      <OutlineButton label={shown ? 'Hide table' : 'Table'} icon="table" compact tone="muted" onPress={() => setShown(!shown)} style={styles.start} />
       {shown && (
         <View style={styles.table} accessibilityLabel={label}>
           <View style={[styles.tr, styles.th]}>
@@ -596,11 +707,22 @@ const styles = StyleSheet.create({
   panelTitle: { fontFamily: fonts.ui, fontSize: 13, fontWeight: '700', letterSpacing: 1.4, color: colors.gold, textTransform: 'uppercase' },
   body: { fontFamily: fonts.ui, fontSize: 15, lineHeight: 22, color: colors.text },
   small: { fontFamily: fonts.ui, fontSize: 13, lineHeight: 18, color: colors.muted },
+  linkHit: { minHeight: 48, justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  choice: { flexBasis: '47%', flexGrow: 1, minHeight: 48, paddingHorizontal: 12, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 24, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.elevated },
+  choiceOn: { backgroundColor: colors.gold, borderColor: colors.gold },
+  choiceText: { fontFamily: fonts.ui, fontSize: 14, textAlign: 'center', color: colors.text },
+  choiceTextOn: { fontWeight: '700', color: colors.onGold },
+  segment: { flexDirection: 'row', alignSelf: 'flex-start', padding: 3, borderRadius: 27, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  segmentItem: { minHeight: 48, minWidth: 72, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: 24 },
+  segmentOn: { backgroundColor: colors.sky },
+  segmentText: { fontFamily: fonts.ui, fontSize: 14, color: colors.text },
+  segmentTextOn: { fontWeight: '700', color: colors.onGold },
   link: { fontFamily: fonts.ui, fontSize: 13, color: colors.sky, marginTop: 2 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tile: {
     flexGrow: 1,
-    flexBasis: 150,
+    flexBasis: 140,
     padding: space.md,
     gap: 2,
     borderRadius: 10,

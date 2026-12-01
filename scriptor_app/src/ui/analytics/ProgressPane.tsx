@@ -1,76 +1,43 @@
-// WRITING PROGRESS (FEATURES.md #329–#336): the journal (the run of days, the manuscript as a page filling with ink,
-// where the pace leads), the shelf of lengths, a year of writing, milestones, today / this week / this month, the
-// weekly trend, where the chapters and scenes stand, word targets, deadlines, tasks and the last sessions. It
-// describes; nothing here judges. A port of flutter_app/lib/features/progress/{progress_page,journal_view}.dart and
-// widgets/length_shelf.dart; what it says and draws is src/domain/analytics/screens/progressPage.ts.
+// WRITING PROGRESS (FEATURES.md #329–#336), the long list under Today's "All your progress" fold (Today shows the day,
+// the run, the week and the road; Goals & deadlines has its own page, GoalsPage; Numbers will take the rest): the shelf
+// of lengths, a year of writing, milestones (the period tiles, weekly trend, chapters by stage and last
+// sessions moved to Numbers, AnalyticsPane). It describes; nothing here judges. A port of
+// flutter_app/lib/features/progress/{progress_page,journal_view}.dart and widgets/length_shelf.dart; what it says and
+// draws is src/domain/analytics/screens/progressPage.ts.
 //
-// It sits in the Analytics area's scroll view (no scroll of its own).
+// It sits in the Analytics area's scroll view (no scroll of its own), inside TodayPane, which makes its data
+// (useProgressData) and learns where the year and milestones boxes sit so links can scroll to them.
 
-import { useEffect, useMemo, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Defs, Line, Path, Rect, Stop, LinearGradient as SvgGradient, Text as SvgText } from 'react-native-svg';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Svg, { Rect, Text as SvgText } from 'react-native-svg';
 
-import { taskCategories, taskLabels } from '../../domain/analytics/goalChanges';
 import { computeJournal, type Journal, writingSessionOf } from '../../domain/desk/dayBook';
+import { computeProgress, Goal, WritingSession } from '../../domain/analytics/progress';
 import {
-  addDays,
-  computeProgress,
-  dayKeyOf,
-  type DeadlineRow,
-  Goal,
-  parseDay,
-  type ProgressReport,
-  WritingSession,
-} from '../../domain/analytics/progress';
-import {
-  deadlineScopes,
-  deadlineText,
-  deadlineWhen,
-  deleteGoalDialog,
   describeDay,
-  type GoalForm,
-  goalFormStart,
-  goalFormWords,
-  goalInputOf,
-  healthLine,
-  journalHero,
   lengthSentence,
-  manuscriptTargetLine,
-  pageLines,
-  periodTiles,
   progressWords,
-  recentSessions,
-  scopeLabel,
   sealOf,
   shelfSpines,
-  statusRows,
-  summaryLine,
-  taskLine,
-  tasksCount,
-  tasksInOrder,
-  tileColumns,
-  trendView,
-  typedTarget,
   yearDayAt,
   yearGrid,
   yearLabel,
   yearStep,
   yearTable,
 } from '../../domain/analytics/screens/progressPage';
+import { wordGoalsOf } from '../../domain/goals/wordGoals';
 import { Novel } from '../../domain/records/novel';
 import { StoryNode } from '../../domain/records/storyNode';
-import { ConfirmDelete, Sheet } from '../dialogs';
-import { Chip, Field, GoldButton, Icon, type IconName, IconButton, Muted, OutlineButton, Panel } from '../kit';
-import { motion, useReducedMotion } from '../motion';
+import { Icon, type IconName, Muted, Panel } from '../kit';
 import { useCast } from '../organize/useCast';
-import { colors, fonts, radius, space } from '../theme';
-import { useGoals } from './useGoals';
+import { colors, fonts, space } from '../theme';
 
 /** Shades of the year: the empty ground, then toward the accent. */
 const shades = ['#1C202D', '#5B5236', '#8F7837', '#C39A39', colors.gold];
 
-function Box({ title, right, children }: { title: string; right?: string | null; children: React.ReactNode }) {
-  return (
+export function Box({ title, right, children, at }: { title: string; right?: string | null; children: React.ReactNode; at?: (y: number) => void }) {
+  const box = (
     <Panel style={styles.box}>
       <View style={styles.boxHead}>
         <Text style={styles.boxTitle} accessibilityRole="header">
@@ -81,10 +48,12 @@ function Box({ title, right, children }: { title: string; right?: string | null;
       {children}
     </Panel>
   );
+  // `at` tells where the box sits (for "See all milestones" and the like to scroll to).
+  return at ? <View onLayout={(e) => at(e.nativeEvent.layout.y)}>{box}</View> : box;
 }
 
 /** A share of a whole as a filled track (0 to 1). */
-function Gauge({ value, height = 8 }: { value: number; height?: number }) {
+export function Gauge({ value, height = 8 }: { value: number; height?: number }) {
   const v = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
   return (
     <View style={[styles.gauge, { height }]}>
@@ -133,14 +102,14 @@ function NumbersTable({ columns, rows, label }: { columns: readonly string[]; ro
   );
 }
 
-export function ProgressPane() {
+/** Everything the progress screens read, made once for the open novel (Today and the pane below it share it). */
+export function useProgressData() {
   const open = useCast();
-  const goalsChange = useGoals(open?.novelId ?? null);
-  const { width: screen } = useWindowDimensions();
   const [now] = useState(() => Date.now());
+  const cast = open?.cast ?? null; // `open` is a new object every render; its cast is not
   const data = useMemo(() => {
-    if (open === null) return null;
-    const s = open.cast.snapshot;
+    if (cast === null) return null;
+    const s = cast.snapshot;
     const novel = new Novel(s.project);
     const sessions = s.rows('writingSessions').map((r) => new WritingSession(r));
     const goals = s.rows('goals').map((r) => new Goal(r));
@@ -153,30 +122,32 @@ export function ProgressPane() {
       chapters: report.chapters,
       now,
     });
-    return { novel, sessions, goals, nodes, report, journal };
-  }, [open, now]);
-  const [editing, setEditing] = useState<{ kind: 'deadline' | 'task'; goal: Goal | null } | null>(null);
-  const [removing, setRemoving] = useState<Goal | null>(null);
+    const word = wordGoalsOf(s.rows('goals'));
+    return { novel, sessions, goals, nodes, report, journal, word };
+  }, [cast, now]);
+  return { open, data, now };
+}
+
+export type ProgressData = ReturnType<typeof useProgressData>;
+export type ProgressSection = 'year' | 'milestones';
+
+/** `at` is told the y of the year and milestones boxes inside this pane. */
+export function ProgressPane({ progress, at }: { progress: ProgressData; at?: (s: ProgressSection, y: number) => void }) {
+  const { open, data } = progress;
+  const { width: screen } = useWindowDimensions();
   if (open === null || data === null) return null;
-  const { novel, sessions, goals, nodes, report, journal } = data;
+  const { report, journal } = data;
   const width = Math.max(260, screen - space.md * 2);
 
   return (
     <View style={styles.gap}>
-      <View>
-        <Text style={styles.title} accessibilityRole="header">
-          {progressWords.title}
-        </Text>
-        <Muted>{healthLine(report)}</Muted>
-      </View>
-      <JournalHeroView journal={journal} report={report} wide={width >= 720} />
       <Box title={progressWords.howLong}>
         <LengthShelf words={report.totalWords} />
       </Box>
-      <Box title={progressWords.year}>
+      <Box title={progressWords.year} at={at && ((y) => at('year', y))}>
         <YearOfWriting journal={journal} width={width - 2 * space.md - 2} />
       </Box>
-      <Box title={progressWords.milestones}>
+      <Box title={progressWords.milestones} at={at && ((y) => at('milestones', y))}>
         <View style={styles.seals}>
           {journal.milestones.map((m) => {
             const s = sealOf(m);
@@ -193,207 +164,6 @@ export function ProgressPane() {
           })}
         </View>
       </Box>
-      <Tiles report={report} width={width} />
-      <TrendChart report={report} width={width - 2 * space.md - 2} />
-      <Muted>{summaryLine(report)}</Muted>
-      <Box title={progressWords.standing}>
-        {statusRows(report).map((r) => (
-          <View key={r.key} style={styles.statusRow} accessible accessibilityLabel={r.semantics}>
-            <Text style={styles.statusLabel}>{r.label}</Text>
-            <View style={styles.flex}>
-              <Gauge value={r.share} height={10} />
-            </View>
-            <Text style={styles.statusCount}>{r.count}</Text>
-          </View>
-        ))}
-      </Box>
-      <Box title={progressWords.targets}>
-        <View style={styles.row}>
-          <TargetField label={progressWords.perDay} value={report.daily?.target ?? null} onCommit={(v) => goalsChange((c) => c.setTarget('daily', v))} />
-          <TargetField label={progressWords.perWeek} value={report.weekly?.target ?? null} onCommit={(v) => goalsChange((c) => c.setTarget('weekly', v))} />
-        </View>
-        <Muted>{manuscriptTargetLine(novel.targetWordCount, novel.deadline)}</Muted>
-      </Box>
-      <Box title={progressWords.deadlines}>
-        {report.deadlines.length === 0 && <Muted>{progressWords.noDeadlines}</Muted>}
-        {report.deadlines.map((d) => (
-          <GoalRow key={d.goal.id} goal={d.goal} onDone={(v) => goalsChange((c) => c.setDone(d.goal.id, v))} onEdit={() => setEditing({ kind: 'deadline', goal: d.goal })} onRemove={() => setRemoving(d.goal)}>
-            <DeadlineBody d={d} />
-          </GoalRow>
-        ))}
-        <OutlineButton label={progressWords.addDeadline} icon="plus" compact onPress={() => setEditing({ kind: 'deadline', goal: null })} style={styles.start} />
-      </Box>
-      <Box title={progressWords.tasks} right={tasksCount(report)}>
-        {tasksInOrder(goals).map((t) => (
-          <GoalRow key={t.id} goal={t} onDone={(v) => goalsChange((c) => c.setDone(t.id, v))} onEdit={() => setEditing({ kind: 'task', goal: t })} onRemove={() => setRemoving(t)}>
-            <Text style={styles.goalTitle}>{t.title}</Text>
-            <Muted>{taskLine(t)}</Muted>
-          </GoalRow>
-        ))}
-        <OutlineButton label={progressWords.addTask} icon="plus" compact onPress={() => setEditing({ kind: 'task', goal: null })} style={styles.start} />
-      </Box>
-      <Box title={progressWords.sessions}>
-        {sessions.length === 0 ? <Text style={styles.body}>{progressWords.noSessions}</Text> : <NumbersTable label={progressWords.sessions} columns={progressWords.sessionColumns} rows={recentSessions(sessions)} />}
-      </Box>
-
-      {editing !== null && (
-        <GoalSheet
-          kind={editing.kind}
-          goal={editing.goal}
-          nodes={nodes}
-          today={dayKeyOf(now)}
-          onClose={() => setEditing(null)}
-          onSave={(form) =>
-            goalsChange((c) => {
-              const input = goalInputOf(editing.kind, form);
-              if (editing.goal === null) c.addGoal(editing.kind, input);
-              else c.updateGoal(editing.goal.id, input);
-            })
-          }
-        />
-      )}
-      {removing !== null &&
-        (() => {
-          const w = deleteGoalDialog(removing);
-          return (
-            <ConfirmDelete
-              visible
-              title={w.title}
-              message={w.message}
-              confirmLabel={w.confirm}
-              onClose={() => setRemoving(null)}
-              onConfirm={() => {
-                const id = removing.id;
-                setRemoving(null);
-                goalsChange((c) => c.removeGoal(id));
-              }}
-            />
-          );
-        })()}
-    </View>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------------- the journal
-
-function JournalHeroView({ journal, report, wide }: { journal: Journal; report: ProgressReport; wide: boolean }) {
-  const h = journalHero(journal, report);
-  const run = (
-    <View accessible accessibilityLabel={h.run.semantics}>
-      <Text style={styles.big}>{h.run.number}</Text>
-      <Text style={styles.heroLabel}>{h.run.label}</Text>
-      <Muted>{h.run.best}</Muted>
-    </View>
-  );
-  const manuscript = (
-    <View style={styles.heroRow} accessible accessibilityLabel={h.manuscript.semantics}>
-      <InkPage fill={h.manuscript.fill} />
-      <View style={styles.flexShrink}>
-        <Text style={[styles.big, { color: colors.text }]}>{h.manuscript.number}</Text>
-        <Text style={styles.heroLabel}>{h.manuscript.caption}</Text>
-      </View>
-    </View>
-  );
-  const a = h.ahead;
-  const ahead = (
-    <View>
-      {a.kind === 'reached' ? (
-        <>
-          <Icon name="check-decagram" size={32} />
-          <Text style={styles.heroLabel}>{a.label}</Text>
-        </>
-      ) : a.kind === 'finish' ? (
-        <>
-          <Muted>{a.label}</Muted>
-          <Text style={styles.finish}>{a.day}</Text>
-          <Muted>{a.note}</Muted>
-        </>
-      ) : a.kind === 'pace' ? (
-        <>
-          <Text style={styles.heroLabel}>{a.label}</Text>
-          <Muted>{a.note}</Muted>
-        </>
-      ) : (
-        <Muted>{a.label}</Muted>
-      )}
-    </View>
-  );
-  return (
-    <Panel style={[styles.hero, wide && styles.heroWide]}>
-      {wide ? (
-        <>
-          <View style={{ flex: 3 }}>{run}</View>
-          <View style={styles.vDivider} />
-          <View style={{ flex: 4 }}>{manuscript}</View>
-          <View style={styles.vDivider} />
-          <View style={{ flex: 4 }}>{ahead}</View>
-        </>
-      ) : (
-        <>
-          {run}
-          <View style={styles.hDivider} />
-          {manuscript}
-          <View style={styles.hDivider} />
-          {ahead}
-        </>
-      )}
-    </Panel>
-  );
-}
-
-/** A sheet of manuscript filling with ink from the foot as the words reach the target; just lines without one. The ink
- * rises to its level when the page is first shown (the area's one authored moment), and stands still for less motion. */
-function InkPage({ fill }: { fill: number | null }) {
-  const w = 62;
-  const h = 82;
-  const fold = 14;
-  const wave = 4;
-  const sheet = `M0 0 L${w - fold} 0 L${w} ${fold} L${w} ${h} L0 ${h} Z`;
-  const level = fill === null ? 0 : Math.max(0, Math.min(1, fill));
-  const top = h * (1 - level);
-  const reduced = useReducedMotion();
-  const [rise] = useState(() => new Animated.Value(h));
-  useEffect(() => {
-    if (reduced) {
-      rise.setValue(top);
-      return;
-    }
-    const run = Animated.timing(rise, { toValue: top, duration: motion.focal, delay: 150, easing: motion.arrive, useNativeDriver: true });
-    run.start();
-    return () => run.stop();
-  }, [rise, top, reduced]);
-  // The ink's surface: a soft meniscus, lighter where it meets the page.
-  const surface = `M0 ${wave} Q${w * 0.25} 0 ${w * 0.5} ${wave} T${w} ${wave}`;
-  return (
-    <View style={{ width: w, height: h }}>
-      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
-        <Path d={sheet} fill={colors.elevated} />
-      </Svg>
-      {level > 0 && (
-        <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-          <Animated.View style={{ position: 'absolute', left: 0, right: 0, top: -wave, height: h + wave, transform: [{ translateY: rise }] }}>
-            <Svg width={w} height={h + wave}>
-              <Defs>
-                <SvgGradient id="ink" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor={colors.gold} stopOpacity={0.95} />
-                  <Stop offset="1" stopColor={colors.goldDeep} stopOpacity={0.9} />
-                </SvgGradient>
-              </Defs>
-              <Path d={`${surface} L${w} ${h + wave} L0 ${h + wave} Z`} fill="url(#ink)" />
-              <Path d={surface} fill="none" stroke={colors.goldLight} strokeWidth={1.25} />
-            </Svg>
-          </Animated.View>
-        </View>
-      )}
-      <Svg width={w} height={h} style={StyleSheet.absoluteFill}>
-        {pageLines(h).map((y) => (
-          <Line key={y} x1={9} y1={y} x2={w - 9} y2={y} stroke={colors.muted} strokeOpacity={0.35} strokeWidth={1.5} />
-        ))}
-        {/* The folded corner is cut from the sheet, so the rising ink never shows through it. */}
-        <Path d={`M${w - fold} 0 L${w} 0 L${w} ${fold} Z`} fill={colors.surface} />
-        <Path d={sheet} fill="none" stroke={colors.border} />
-        <Path d={`M${w - fold} 0 L${w - fold} ${fold} L${w} ${fold}`} fill="none" stroke={colors.border} />
-      </Svg>
     </View>
   );
 }
@@ -494,292 +264,10 @@ function YearOfWriting({ journal, width }: { journal: Journal; width: number }) 
   );
 }
 
-// ---------------------------------------------------------------------------------------------------- tiles and trend
-
-function Tiles({ report, width }: { report: ProgressReport; width: number }) {
-  const columns = tileColumns(width);
-  const w = (width - 12 * (columns - 1)) / columns;
-  return (
-    <View style={styles.tiles}>
-      {periodTiles(report).map((t) => (
-        <Panel key={t.label} style={[styles.tile, { width: w }]}>
-          <Text style={styles.tileLabel}>{t.label}</Text>
-          <Text style={styles.tileValue}>{t.value}</Text>
-          <Muted>{t.detail}</Muted>
-          {t.meter !== null && (
-            <View style={styles.gapSm} accessible accessibilityLabel={`${t.meter.label}: ${t.meter.percent}%`}>
-              <Gauge value={t.meter.percent / 100} />
-              <Muted>{t.meter.caption}</Muted>
-            </View>
-          )}
-        </Panel>
-      ))}
-    </View>
-  );
-}
-
-function TrendChart({ report, width }: { report: ProgressReport; width: number }) {
-  const t = trendView(report.weeks);
-  const [picked, setPicked] = useState<number | null>(null);
-  const h = 150;
-  const slot = width / Math.max(1, t.bars.length);
-  const mid = t.bars.some((b) => b.value < 0) ? h / 2 : h - 4;
-  const room = mid - 16;
-  return (
-    <Panel style={styles.box}>
-      <Text style={styles.boxTitle} accessibilityRole="header">
-        {progressWords.trend}
-      </Text>
-      {t.empty ? (
-        <Muted>{progressWords.trendEmpty}</Muted>
-      ) : (
-        <View>
-          <Svg width={width} height={h + 20}>
-            <Line x1={0} y1={mid} x2={width} y2={mid} stroke={colors.border} strokeWidth={1} />
-            {t.bars.map((b, i) => {
-              const bh = (Math.abs(b.value) / t.most) * room;
-              const x = i * slot + slot * 0.18;
-              const y = b.value >= 0 ? mid - bh : mid;
-              return (
-                <Rect
-                  key={b.key}
-                  x={x}
-                  y={y}
-                  width={slot * 0.64}
-                  height={Math.max(1, bh)}
-                  rx={3}
-                  fill={b.value < 0 ? colors.danger : colors.gold}
-                  fillOpacity={b.current ? 0.6 : 1}
-                  stroke={picked === i ? colors.text : 'none'}
-                  onPress={() => setPicked(picked === i ? null : i)}
-                />
-              );
-            })}
-            {t.bars.map((b, i) => (
-              <SvgText key={`l${b.key}`} x={i * slot + slot / 2} y={h + 14} fontSize={10} fill={colors.muted} textAnchor="middle" fontFamily={fonts.ui}>
-                {b.short}
-              </SvgText>
-            ))}
-          </Svg>
-          <Text style={styles.body}>{picked !== null ? t.bars[picked].said : t.bars[t.bars.length - 1].said}</Text>
-        </View>
-      )}
-      <TableFold label={`${progressWords.trend}, as a table`} columns={t.columns} rows={t.rows} />
-    </Panel>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------------- targets
-
-/** A word target typed in: kept when the field is left. Blank removes it. */
-function TargetField({ label, value, onCommit }: { label: string; value: number | null; onCommit: (v: number | null) => void }) {
-  const [text, setText] = useState(value === null ? '' : `${value}`);
-  const [focused, setFocused] = useState(false);
-  const shown = focused ? text : value === null ? '' : `${value}`;
-  const commit = () => {
-    const next = typedTarget(text);
-    if (next !== value) onCommit(next);
-  };
-  return (
-    <View style={styles.targetField}>
-      <Field
-        label={label}
-        value={shown}
-        placeholder={progressWords.noTarget}
-        keyboardType="number-pad"
-        onFocus={() => {
-          setText(value === null ? '' : `${value}`);
-          setFocused(true);
-        }}
-        onChangeText={(v) => setText(v.replace(/[^0-9]/g, ''))}
-        onBlur={() => {
-          setFocused(false);
-          commit();
-        }}
-        onSubmitEditing={commit}
-      />
-    </View>
-  );
-}
-
-// ---------------------------------------------------------------------------------------------------- deadlines and tasks
-
-function DeadlineBody({ d }: { d: DeadlineRow }) {
-  return (
-    <>
-      <Text style={styles.goalTitle}>{d.goal.title}</Text>
-      <Muted>{deadlineWhen(d)}</Muted>
-      {d.percent !== null && (
-        <View accessible accessibilityLabel={`${d.goal.title} progress: ${d.percent}%`} style={styles.meter}>
-          <Gauge value={d.percent / 100} />
-        </View>
-      )}
-      <Text style={styles.body}>{deadlineText(d)}</Text>
-    </>
-  );
-}
-
-function GoalRow({
-  goal,
-  onDone,
-  onEdit,
-  onRemove,
-  children,
-}: {
-  goal: Goal;
-  onDone: (done: boolean) => void;
-  onEdit: () => void;
-  onRemove: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <View style={styles.goalRow}>
-      <Pressable
-        accessibilityRole="checkbox"
-        accessibilityState={{ checked: goal.done }}
-        accessibilityLabel={`${goal.title} done`}
-        onPress={() => onDone(!goal.done)}
-        hitSlop={8}
-        style={styles.check}
-      >
-        <Icon name={goal.done ? 'checkbox-marked' : 'checkbox-blank-outline'} size={24} color={goal.done ? colors.gold : colors.muted} />
-      </Pressable>
-      <View style={styles.flex}>{children}</View>
-      <IconButton icon="pencil-outline" label={`Edit ${goal.title}`} onPress={onEdit} />
-      <IconButton icon="delete-outline" label={`Delete ${goal.title}`} onPress={onRemove} />
-    </View>
-  );
-}
-
-function GoalSheet({
-  kind,
-  goal,
-  nodes,
-  today,
-  onClose,
-  onSave,
-}: {
-  kind: 'deadline' | 'task';
-  goal: Goal | null;
-  nodes: readonly StoryNode[];
-  today: string;
-  onClose: () => void;
-  onSave: (form: GoalForm) => boolean;
-}) {
-  const [form, setForm] = useState<GoalForm>(() => goalFormStart(goal));
-  const [picking, setPicking] = useState(false);
-  const w = goalFormWords(kind, goal !== null, form);
-  const set = (patch: Partial<GoalForm>) => setForm({ ...form, ...patch });
-  const scopes = useMemo(() => deadlineScopes(nodes), [nodes]);
-  const task = kind === 'task';
-  return (
-    <Sheet
-      visible
-      onClose={onClose}
-      title={w.title}
-      footer={
-        <View style={styles.row}>
-          <OutlineButton label={w.cancel} compact tone="muted" onPress={onClose} />
-          <GoldButton label={w.save} compact onPress={() => onSave(form) && onClose()} />
-        </View>
-      }
-    >
-      <Field label={w.nameLabel} placeholder={w.nameHint} value={form.title} onChangeText={(v) => set({ title: v })} autoFocus />
-      {task ? (
-        <>
-          <Text style={styles.fieldLabel}>{w.typeLabel.toUpperCase()}</Text>
-          <View style={styles.chips}>
-            {taskCategories.map((c) => (
-              <Chip key={c} label={taskLabels[c]} selected={form.category === c} onPress={() => set({ category: c })} />
-            ))}
-          </View>
-        </>
-      ) : (
-        <>
-          <Field label={w.targetLabel} keyboardType="number-pad" value={form.target} onChangeText={(v) => set({ target: v.replace(/[^0-9]/g, '') })} />
-          <Text style={styles.fieldLabel}>{w.coversLabel.toUpperCase()}</Text>
-          <View style={styles.chips}>
-            <Chip label={w.whole} selected={form.nodeId === '' || !scopes.some((t) => t.node.id === form.nodeId)} onPress={() => set({ nodeId: '' })} />
-            {scopes.map((t) => (
-              <Chip key={t.node.id} label={scopeLabel(t).trim()} selected={form.nodeId === t.node.id} onPress={() => set({ nodeId: t.node.id })} />
-            ))}
-          </View>
-        </>
-      )}
-      <View style={styles.dateRow}>
-        <Text style={styles.body}>{w.date}</Text>
-        <OutlineButton label={w.pick} compact onPress={() => setPicking(!picking)} />
-        {task && form.due !== null && <OutlineButton label={w.noDate} compact tone="muted" onPress={() => set({ due: null })} />}
-      </View>
-      {picking && (
-        <MonthPicker
-          value={form.due}
-          today={today}
-          onPick={(day) => {
-            set({ due: day });
-            setPicking(false);
-          }}
-        />
-      )}
-    </Sheet>
-  );
-}
-
-const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-/** A month of days to pick one from, with the months before and after a press away. */
-function MonthPicker({ value, today, onPick }: { value: string | null; today: string; onPick: (day: string) => void }) {
-  const startOf = (key: string) => `${key.substring(0, 7)}-01`;
-  const [month, setMonth] = useState(startOf(value !== null && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : today));
-  const first = parseDay(month);
-  const lead = (first.getDay() + 6) % 7;
-  const days: string[] = [];
-  for (let i = 0; i < 31; i++) {
-    const d = addDays(month, i);
-    if (d.substring(0, 7) !== month.substring(0, 7)) break;
-    days.push(d);
-  }
-  const prev = startOf(addDays(month, -1));
-  const next = startOf(addDays(month, 32));
-  return (
-    <View style={styles.picker}>
-      <View style={styles.pickerHead}>
-        <IconButton icon="chevron-left" label="The month before" onPress={() => setMonth(prev)} />
-        <Text style={styles.goalTitle}>{`${monthNames[first.getMonth()]} ${first.getFullYear()}`}</Text>
-        <IconButton icon="chevron-right" label="The month after" onPress={() => setMonth(next)} />
-      </View>
-      <View style={styles.pickerGrid}>
-        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => (
-          <Text key={i} style={[styles.pickerCell, styles.pickerDay]}>
-            {d}
-          </Text>
-        ))}
-        {Array.from({ length: lead }, (_, i) => (
-          <View key={`b${i}`} style={styles.pickerCell} />
-        ))}
-        {days.map((d) => {
-          const on = d === value;
-          return (
-            <Pressable key={d} accessibilityRole="button" accessibilityLabel={d} onPress={() => onPick(d)} style={[styles.pickerCell, on && styles.pickerOn, d === today && !on && styles.pickerToday]}>
-              <Text style={[styles.pickerText, on && { color: colors.onGold }]}>{parseDay(d).getDate()}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  flexShrink: { flexShrink: 1 },
   gap: { gap: space.md },
   gapSm: { gap: space.sm },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
-  start: { alignSelf: 'flex-start' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  title: { fontFamily: fonts.display, fontSize: 24, color: colors.text },
   body: { fontFamily: fonts.ui, fontSize: 15, color: colors.text, lineHeight: 21 },
   box: { gap: space.sm },
   boxHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
@@ -790,14 +278,6 @@ const styles = StyleSheet.create({
   tableRow: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: colors.border },
   tableCell: { minWidth: 96, maxWidth: 260, paddingVertical: 8, paddingRight: 24, fontFamily: fonts.ui, fontSize: 14, color: colors.text },
   tableHead: { fontWeight: '700', color: colors.muted },
-  hero: { gap: space.md, padding: 20 },
-  heroWide: { flexDirection: 'row', alignItems: 'center' },
-  heroRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  heroLabel: { fontFamily: fonts.ui, fontSize: 17, color: colors.text },
-  big: { fontFamily: fonts.numbers, fontSize: 48, lineHeight: 54, fontWeight: '700', color: colors.gold },
-  finish: { fontFamily: fonts.display, fontSize: 24, color: colors.text },
-  hDivider: { height: 1, backgroundColor: colors.border },
-  vDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border, marginHorizontal: 20 },
   shelf: { height: 132, flexDirection: 'row', alignItems: 'flex-end' },
   spineSlot: { flex: 1, paddingHorizontal: 3, alignItems: 'center' },
   spine: { width: '100%', maxWidth: 46, borderTopLeftRadius: 4, borderTopRightRadius: 4, overflow: 'hidden', justifyContent: 'flex-end' },
@@ -818,26 +298,4 @@ const styles = StyleSheet.create({
   sealLabel: { fontFamily: fonts.ui, fontSize: 12.5, textAlign: 'center', color: colors.muted },
   sealLabelReached: { color: colors.text, fontWeight: '700' },
   sealToGo: { fontFamily: fonts.ui, fontSize: 12.5, textAlign: 'center', color: colors.gold },
-  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  tile: { gap: 2, padding: 12 },
-  tileLabel: { fontFamily: fonts.ui, fontSize: 13, fontWeight: '700', letterSpacing: 0.4, color: colors.muted },
-  tileValue: { fontFamily: fonts.numbers, fontSize: 26, color: colors.gold },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: 3 },
-  statusLabel: { width: 118, fontFamily: fonts.ui, fontSize: 14, color: colors.text },
-  statusCount: { width: 36, textAlign: 'right', fontFamily: fonts.ui, fontSize: 14, fontWeight: '700', color: colors.text },
-  targetField: { width: 200 },
-  meter: { paddingVertical: 6 },
-  goalRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.xs, paddingVertical: 4 },
-  goalTitle: { fontFamily: fonts.ui, fontSize: 15, fontWeight: '700', color: colors.text },
-  check: { paddingTop: 10, paddingRight: 4 },
-  fieldLabel: { fontFamily: fonts.ui, fontSize: 12, fontWeight: '700', letterSpacing: 1.2, color: colors.gold, marginTop: space.sm },
-  dateRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.sm },
-  picker: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.panel, padding: space.sm, marginTop: space.sm },
-  pickerHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  pickerGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  pickerCell: { width: `${100 / 7}%`, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
-  pickerDay: { fontFamily: fonts.ui, fontSize: 12, color: colors.muted, textAlign: 'center', textAlignVertical: 'center' },
-  pickerText: { fontFamily: fonts.ui, fontSize: 15, color: colors.text },
-  pickerOn: { backgroundColor: colors.gold },
-  pickerToday: { borderWidth: 1, borderColor: colors.gold },
 });

@@ -11,6 +11,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  type KeyboardTypeOptions,
   type TextInput,
   useWindowDimensions,
   Vibration,
@@ -247,6 +248,8 @@ export function PromptSheet({
   onSubmit,
   onClose,
   allowEmpty = false,
+  keyboardType,
+  validate,
 }: {
   visible: boolean;
   title: string;
@@ -257,14 +260,24 @@ export function PromptSheet({
   onClose: () => void;
   /** The answer may be left empty (an optional name). */
   allowEmpty?: boolean;
+  keyboardType?: KeyboardTypeOptions;
+  /** Says what is wrong with the answer (the sheet stays open and shows it), or null when it is fine. */
+  validate?: (value: string) => string | null;
 }) {
   const [value, setValue] = useState(initial);
+  const [problem, setProblem] = useState<string | null>(null);
   const { ref: focusRef, onShow: focusOnShow } = useFocusOnShow();
   useEffect(() => {
-    if (visible) setValue(initial);
+    if (visible) {
+      setValue(initial);
+      setProblem(null);
+    }
   }, [visible, initial]);
   const submit = () => {
-    if (value.trim() || allowEmpty) onSubmit(value.trim());
+    if (!value.trim() && !allowEmpty) return;
+    const bad = validate?.(value.trim()) ?? null;
+    if (bad !== null) setProblem(bad);
+    else onSubmit(value.trim());
   };
   return (
     <Sheet
@@ -279,7 +292,19 @@ export function PromptSheet({
         </>
       }
     >
-      <Field ref={focusRef} label={label} value={value} onChangeText={setValue} returnKeyType="done" onSubmitEditing={submit} />
+      <Field
+        ref={focusRef}
+        label={label}
+        value={value}
+        onChangeText={(v) => {
+          setValue(v);
+          setProblem(null);
+        }}
+        keyboardType={keyboardType}
+        hint={problem ?? undefined}
+        returnKeyType="done"
+        onSubmitEditing={submit}
+      />
     </Sheet>
   );
 }

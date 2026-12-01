@@ -112,7 +112,7 @@ test('the best first, in the given order between equals, at most six; the sample
   const all = bookJumps((c) => s.rows(c));
   expect(jumpsFor('p', all)).toHaveLength(jumpsShown);
   expect(jumpsFor('plan', all)[0].title).toBe('Plan');
-  expect(jumpsFor('stats', all)[0].title).toBe('Analytics');
+  expect(jumpsFor('stats', all)[0].title).toBe('Numbers');
   expect(jumpsFor('movie', all)[0].title).toBe('Trailer');
   expect(jumpsFor('wren', all)[0]).toMatchObject({ title: 'Wren Hollis', kind: 'Character' });
   expect(jumpsFor('index', all)[0]).toMatchObject({ title: 'The index', to: { kind: 'route', path: '/write/names' } });

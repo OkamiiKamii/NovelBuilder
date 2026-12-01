@@ -1,25 +1,30 @@
-// ANALYTICS (DESIGN.md: the five areas): the open novel's writing progress, its analytics, and the keepsakes made from
-// it, as tabs (the owner's plan: Progress, Analytics and the Keepsakes are tabs inside Analytics). A port of the Flutter
-// app's Progress area: features/progress/{progress_page,analytics_page}.dart and the keepsakes' shelf.
+// ANALYTICS (DESIGN.md: the five areas): the open novel's writing, in three views chosen by one switch: Today (the day,
+// the run, the week, the road to the draft, with the older progress screen folded below it), Numbers (the analytics) and
+// the Keepsakes made from the novel. The keys stay 'progress' | 'analytics' | 'keepsakes' for search and the tutorial.
 
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GoldButton, Icon, type IconName, Muted, Panel } from '../kit';
+import { ActionSheet } from '../dialogs';
+import { GoldButton, Icon, IconButton, Muted, Panel } from '../kit';
+import { useLibrary, useLibraryRevision } from '../LibraryContext';
 import { useOpenNovel } from '../organize/useNovel';
 import { colors, fonts, radius, sizeClassOf, space } from '../theme';
 import { AnalyticsPane } from './AnalyticsPane';
+import { GoalsPage } from './GoalsPage';
 import { KeepsakesPane } from './KeepsakesPane';
-import { ProgressPane } from './ProgressPane';
-import { AreaTools } from '../search/AreaTools';
+import { TodayPane } from './TodayPane';
+import { openSearch, openTutorial } from '../search/opener';
+import { tutorialShownKey } from '../tutorial/TutorialSheet';
 
 export type Tab = 'progress' | 'analytics' | 'keepsakes';
-const tabs: { key: Tab; label: string; icon: IconName }[] = [
-  { key: 'progress', label: 'Progress', icon: 'trending-up' },
-  { key: 'analytics', label: 'Analytics', icon: 'chart-bar' },
-  { key: 'keepsakes', label: 'Keepsakes', icon: 'gift-outline' },
+// The keys stay (search and the tutorial open a tab by key); the words are the three views.
+const tabs: { key: Tab; label: string }[] = [
+  { key: 'progress', label: 'Today' },
+  { key: 'analytics', label: 'Numbers' },
+  { key: 'keepsakes', label: 'Keepsakes' },
 ];
 
 /** The tab last chosen, kept while the app runs: coming back from a keepsake opens where you were. */
@@ -38,20 +43,49 @@ export function rememberAnalyticsTab(tab: Tab): void {
   for (const h of [...heard]) h(tab);
 }
 
+/** Search and More. It follows the library's changes (whether Help is on) itself, so the screen under it need not. */
+function HeaderTools() {
+  const lib = useLibrary();
+  useLibraryRevision();
+  const helpOn = lib.settings.read(tutorialShownKey) !== false;
+  const [more, setMore] = useState(false);
+  return (
+    <>
+      <IconButton icon="magnify" label="Search, or go anywhere" onPress={openSearch} color={colors.gold} />
+      {helpOn && <IconButton icon="dots-vertical" label="More" onPress={() => setMore(true)} color={colors.text} />}
+      <ActionSheet
+        visible={more}
+        title="More"
+        onClose={() => setMore(false)}
+        actions={[{ label: 'Help', icon: 'help-circle-outline', onPress: openTutorial, hidden: !helpOn }]}
+      />
+    </>
+  );
+}
+
 export function AnalyticsScreen() {
   const novel = useOpenNovel();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const phone = sizeClassOf(useWindowDimensions().width) === 'compact';
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const scrollTo = useCallback((y: number) => scroll.current?.scrollTo({ y: Math.max(0, y), animated: true }), []);
   const [tab, setTabState] = useState<Tab>(remembered.tab);
+  const [goals, setGoals] = useState(false); // the Goals & deadlines page, opened from Today
+  const closeGoals = useCallback(() => setGoals(false), []);
   useEffect(() => {
-    heard.add(setTabState);
+    const hear = (t: Tab) => {
+      setGoals(false);
+      setTabState(t);
+    };
+    heard.add(hear);
     return () => {
-      heard.delete(setTabState);
+      heard.delete(hear);
     };
   }, []);
   const setTab = (t: Tab) => {
     remembered.tab = t;
+    setGoals(false);
     setTabState(t);
   };
 
@@ -67,6 +101,7 @@ export function AnalyticsScreen() {
       </View>
     );
   }
+  if (goals && tab === 'progress') return <GoalsPage onBack={closeGoals} />;
   return (
     <View style={[styles.page, { paddingTop: insets.top }]}>
       <View style={[styles.head, phone && styles.headPhone, styles.headRow]}>
@@ -78,22 +113,21 @@ export function AnalyticsScreen() {
             {String(novel.snapshot.project['title'] ?? '') || 'Untitled novel'}
           </Text>
         </View>
-        <AreaTools />
+        <HeaderTools />
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabsScroll} contentContainerStyle={styles.tabs}>
+      <View accessibilityRole="tablist" style={[styles.switch, phone && styles.switchPhone]}>
         {tabs.map((t) => {
           const on = t.key === tab;
           return (
             <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(t.key)} style={[styles.tab, on && styles.tabOn]}>
-              <Icon name={t.icon} size={18} color={on ? colors.onGold : colors.gold} />
-              <Text style={[styles.tabText, on && { color: colors.onGold }]}>{t.label}</Text>
+              <Text style={[styles.tabText, on && styles.tabTextOn]}>{t.label}</Text>
             </Pressable>
           );
         })}
-      </ScrollView>
+      </View>
       {/* Each tab's pane sits in this page's scroll (they are made to, as Plan's and Review's are). */}
-      <ScrollView key={tab} style={styles.flex} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-        {tab === 'progress' ? <ProgressPane /> : tab === 'analytics' ? <AnalyticsPane /> : <KeepsakesPane />}
+      <ScrollView ref={scroll} key={tab} style={styles.flex} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        {tab === 'progress' ? <TodayPane scrollTo={scrollTo} onGoals={() => setGoals(true)} /> : tab === 'analytics' ? <AnalyticsPane /> : <KeepsakesPane />}
       </ScrollView>
     </View>
   );
@@ -112,20 +146,11 @@ const styles = StyleSheet.create({
   headPhone: { paddingHorizontal: space.md },
   title: { fontFamily: fonts.display, fontSize: 26, color: colors.gold },
   novel: { fontFamily: fonts.ui, fontSize: 13, color: colors.muted },
-  tabsScroll: { flexGrow: 0 },
-  tabs: { gap: space.sm, paddingHorizontal: space.md, paddingVertical: space.sm },
-  tab: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minHeight: 40,
-    paddingHorizontal: space.md,
-    borderRadius: radius.chip,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  tabOn: { backgroundColor: colors.gold, borderColor: colors.gold },
-  tabText: { fontFamily: fonts.ui, fontSize: 14, color: colors.text },
+  switch: { flexDirection: 'row', marginHorizontal: space.xl, marginBottom: space.sm, padding: 3, borderRadius: radius.chip, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
+  switchPhone: { marginHorizontal: space.md },
+  tab: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.chip },
+  tabOn: { backgroundColor: colors.gold },
+  tabText: { fontFamily: fonts.ui, fontSize: 15, fontWeight: '500', color: colors.text },
+  tabTextOn: { color: colors.onGold, fontWeight: '600' },
   body: { padding: space.md, gap: space.md, paddingBottom: space.xxl },
 });
