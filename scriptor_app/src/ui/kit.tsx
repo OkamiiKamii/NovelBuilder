@@ -270,7 +270,8 @@ const styles = StyleSheet.create({
   panelActive: { borderColor: colors.gold, boxShadow: glow.gold },
   sectionRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md },
   sectionTitle: { fontFamily: fonts.ui, fontSize: 15, letterSpacing: 1.6, color: colors.text },
-  buttonOuter: { borderRadius: radius.field, minHeight: 44, boxShadow: glow.goldSoft },
+  // No glow: Android draws a boxShadow on this see-through frame as a dark box around the gold.
+  buttonOuter: { borderRadius: radius.field, minHeight: 44 },
   buttonFill: {
     flexDirection: 'row',
     alignItems: 'center',

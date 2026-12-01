@@ -256,7 +256,7 @@ export function WriteScreen() {
             {novel.title || 'Untitled novel'} · {totalWords.toLocaleString('en-US')} words
           </Text>
         </View>
-        <GoldButton label="Add" icon="plus" compact spot="Add a part or chapter" accessibilityLabel="Add a part or chapter" style={styles.noGlow} onPress={() => setAddInto({ parent: null })} />
+        <GoldButton label="Add" icon="plus" compact spot="Add a part or chapter" accessibilityLabel="Add a part or chapter" onPress={() => setAddInto({ parent: null })} />
         <IconButton icon="dots-horizontal" label="More: storyboard, read as a book, search, help" onPress={() => setMoreMenu(true)} />
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: (phone ? 0 : insets.bottom) + space.xl }}>
@@ -465,7 +465,6 @@ const styles = StyleSheet.create({
   contentsHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.md },
   contentsTitle: { fontFamily: fonts.display, fontSize: 24, color: colors.gold },
   novelTitle: { fontFamily: fonts.ui, fontSize: 13, color: colors.muted },
-  noGlow: { boxShadow: 'none' },
   emptyContents: { alignItems: 'flex-start', gap: space.md, padding: space.md },
   group: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44, paddingHorizontal: space.md, marginTop: space.sm },
   groupRule: { flex: 1, height: 1, backgroundColor: colors.border },
