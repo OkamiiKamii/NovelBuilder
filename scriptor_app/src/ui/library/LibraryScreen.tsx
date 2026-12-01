@@ -35,8 +35,8 @@ import {
   sortNovels,
   wantsFirstBook,
 } from '../../domain/libraryView';
-import type { Novel } from '../../domain/novel';
-import { ActionSheet, ConfirmDelete, PromptSheet, Sheet, type SheetAction } from '../dialogs';
+import { type Novel, type NovelStatus, novelStatusLabel } from '../../domain/novel';
+import { ActionSheet, ConfirmDelete, PromptSheet, Sheet } from '../dialogs';
 import { openSearch, openTutorial } from '../search/opener';
 import { Chip, GoldButton, Icon, type IconName, IconButton, Muted, Panel, SectionTitle } from '../kit';
 import { EmptyState } from '../states';
@@ -45,6 +45,7 @@ import { colors, fonts, radius, sizeClassOf, space, tints } from '../theme';
 import { useToast } from '../toast';
 import { BackupSheet, CollectionPicker, ImportSheet, TemplatesSheet } from './LibrarySheets';
 import { FirstBook } from './FirstBook';
+import { MoreMenu, NewMenu, type NovelAction, type NovelMenuGroups, NovelMenu } from './LibraryMenus';
 import { ContinueStrip, DailyHabit, pickUpPlace } from './PickUp';
 import { ShelfView } from './ShelfView';
 import { NovelCard, NovelRow } from './NovelCard';
@@ -235,6 +236,21 @@ export function LibraryScreen() {
     });
   };
 
+  const changeStage = (novel: Novel, status: NovelStatus) => {
+    const before = novel.status;
+    if (!attempt(() => lib.library.setStatus(novel.id, status), 'The stage could not be changed')) return;
+    toast(`“${novel.title}” is now ${novelStatusLabel(status)}`, {
+      action: {
+        label: 'Undo',
+        // Only while the stage is still the one this change set: a later change is not overwritten.
+        run: () =>
+          attempt(() => {
+            if (lib.library.novels().find((x) => x.id === novel.id)?.status === status) lib.library.setStatus(novel.id, before);
+          }, 'Undo failed'),
+      },
+    });
+  };
+
   const remove = (novel: Novel) => {
     setDeleting(null);
     attempt(() => {
@@ -246,35 +262,52 @@ export function LibraryScreen() {
     }, 'It could not be deleted');
   };
 
-  const menuActions = (n: Novel): SheetAction[] => [
-    {
+  const menuActions = (n: Novel): NovelMenuGroups => {
+    const start: NovelAction = {
       label: 'Start writing it',
       icon: 'feather',
+      hint: 'Make it Drafting and open its first chapter',
       onPress: () => startWriting(n),
       hidden: n.isReviewCopy || !(n.status === 'planning' || n.status === 'on-hold'),
-    },
-    { label: n.status === 'complete' ? 'View' : 'Continue', icon: 'play-circle-outline', onPress: () => openNovel(n) },
-    { label: 'Numbers', icon: 'chart-bar', onPress: () => openNovel(n, null, '/analytics') },
-    { label: 'Edit details', icon: 'pencil-outline', onPress: () => setForm({ editing: n, setupFrom: null }), hidden: n.isReviewCopy },
-    {
-      label: n.pinned ? 'Remove from Favorites' : 'Add to Favorites',
-      icon: n.pinned ? 'star-off-outline' : 'star-outline',
-      onPress: () => attempt(() => lib.library.setPinned(n.id, !n.pinned), 'It could not be changed'),
-      hidden: n.archived,
-    },
-    { label: 'Add to collection', icon: 'folder-plus-outline', onPress: () => setCollectFor(n) },
-    {
-      label: 'Duplicate',
-      icon: 'content-copy',
-      onPress: () =>
-        attempt(() => toast(`Made “${lib.library.duplicate(n.id).title}”`), 'It could not be duplicated'),
-      hidden: n.isReviewCopy,
-    },
-    { label: n.archived ? 'Restore from archive' : 'Archive', icon: 'archive-outline', onPress: () => archive(n, !n.archived) },
-    { label: 'Save a backup', icon: 'content-save-outline', onPress: () => saveBackup(n) },
-    { label: 'Delete…', icon: 'delete-outline', tone: 'danger', onPress: () => setDeleting(n) },
-  ];
-
+    };
+    const open: NovelAction = { label: n.status === 'complete' ? 'View' : 'Continue', icon: 'play-circle-outline', onPress: () => openNovel(n) };
+    // An idea with nothing written leads with Start writing it; otherwise Continue leads and Start stays a plain row.
+    const idea = !start.hidden && wordsOf(n.id) === 0;
+    return {
+      primary: [idea ? start : open],
+      about: [
+        idea ? open : start,
+        { label: 'Numbers', icon: 'chart-bar', hint: 'Words, pace and progress', onPress: () => openNovel(n, null, '/analytics') },
+        { label: 'Edit details', icon: 'pencil-outline', hint: 'Title, synopsis, target, cover', onPress: () => setForm({ editing: n, setupFrom: null }), hidden: n.isReviewCopy },
+      ],
+      keep: [
+        {
+          label: n.pinned ? 'Remove from Favorites' : 'Add to Favorites',
+          icon: n.pinned ? 'star-off-outline' : 'star-outline',
+          onPress: () => attempt(() => lib.library.setPinned(n.id, !n.pinned), 'It could not be changed'),
+          hidden: n.archived,
+        },
+        { label: 'Add to collection', icon: 'folder-plus-outline', onPress: () => setCollectFor(n) },
+        {
+          label: 'Duplicate',
+          icon: 'content-copy',
+          hint: 'A separate copy to try things in',
+          onPress: () => attempt(() => toast(`Made “${lib.library.duplicate(n.id).title}”`), 'It could not be duplicated'),
+          hidden: n.isReviewCopy,
+        },
+      ],
+      end: [
+        {
+          label: n.archived ? 'Restore from archive' : 'Archive',
+          icon: 'archive-outline',
+          hint: n.archived ? 'Show it in the Library again' : 'Hide it from the Library, keep everything',
+          onPress: () => archive(n, !n.archived),
+        },
+        { label: 'Save a backup', icon: 'content-save-outline', hint: 'A copy you can restore later', onPress: () => saveBackup(n) },
+        { label: 'Delete…', icon: 'delete-outline', hint: 'Remove this novel from this phone', tone: 'danger', onPress: () => setDeleting(n) },
+      ],
+    };
+  };
   type Tile = { key: CollectionKey; label: string; icon: IconName; color: string };
   const tiles: Tile[] = [
     { key: { kind: 'favorites' }, label: 'Favorites', icon: 'star', color: colors.gold },
@@ -320,6 +353,13 @@ export function LibraryScreen() {
       toast(`Today's goal: ${words.toLocaleString('en-US')} words. The ring on Write fills as you write.`);
     }
   };
+  const habitHint =
+    [
+      data.pickUp?.reminder ? `Nudge at ${reminderLabel(data.pickUp.reminder)}` : null,
+      data.pickUp?.goal ? `${data.pickUp.goal.toLocaleString('en-US')} words a day` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ') || 'Your goal and a daily nudge';
   const newNovel = () => setForm({ editing: null, setupFrom: null });
   const showSearch = searching || query !== '';
   const sortLabel = librarySorts.find((s) => s.key === sort)?.label;
@@ -590,7 +630,13 @@ export function LibraryScreen() {
         onSubmit={submitForm}
         onClose={() => setForm(null)}
       />
-      <ActionSheet visible={menuFor !== null} title={menuFor?.title || 'Novel'} actions={menuFor ? menuActions(menuFor) : []} onClose={() => setMenuFor(null)} />
+      <NovelMenu
+        novel={menuFor}
+        words={menuFor ? wordsOf(menuFor.id) : 0}
+        groups={menuFor ? menuActions(menuFor) : null}
+        onStage={(status) => menuFor && changeStage(menuFor, status)}
+        onClose={() => setMenuFor(null)}
+      />
       <ConfirmDelete
         visible={deleting !== null}
         title="Delete this novel?"
@@ -672,29 +718,26 @@ export function LibraryScreen() {
         }))}
         onClose={() => setSortOpen(false)}
       />
-      <ActionSheet
+      <NewMenu
         visible={newOpen}
-        title="New"
-        actions={[
-          { label: 'A blank novel', icon: 'file-document-edit-outline', onPress: newNovel },
-          { label: 'From a template', icon: 'view-dashboard-outline', onPress: () => setTemplatesOpen(true) },
-          { label: 'Import a file', icon: 'download-outline', onPress: importFile },
-        ]}
+        onBlank={newNovel}
+        onTemplate={() => setTemplatesOpen(true)}
+        onImport={importFile}
         onClose={() => setNewOpen(false)}
       />
-      <ActionSheet
+      <MoreMenu
         visible={moreOpen}
-        title="Library"
-        actions={[
-          { label: 'Backups & restore points', icon: 'cloud-upload-outline', onPress: () => setBackupsOpen(true) },
-          { label: 'Templates', icon: 'view-dashboard-outline', onPress: () => setTemplatesOpen(true) },
-          { label: 'Collections', icon: 'layers-triple-outline', onPress: () => setCollectionsOpen(true) },
-          { label: 'Library overview', icon: 'chart-bar', onPress: () => setOverviewOpen(true) },
-          { label: 'Daily habit', icon: 'calendar-check-outline', onPress: () => setHabitOpen(true) },
-          { label: 'Search everything', icon: 'text-search', onPress: openSearch },
-          { label: 'Help', icon: 'help-circle-outline', onPress: openTutorial },
-          { label: 'Settings', icon: 'cog-outline', onPress: () => router.navigate('/settings') },
-        ]}
+        habitHint={habitHint}
+        on={{
+          backups: () => setBackupsOpen(true),
+          templates: () => setTemplatesOpen(true),
+          collections: () => setCollectionsOpen(true),
+          overview: () => setOverviewOpen(true),
+          habit: () => setHabitOpen(true),
+          search: openSearch,
+          help: openTutorial,
+          settings: () => router.navigate('/settings'),
+        }}
         onClose={() => setMoreOpen(false)}
       />
       <Sheet visible={collectionsOpen} onClose={() => setCollectionsOpen(false)} title="Collections">
