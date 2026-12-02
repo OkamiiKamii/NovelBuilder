@@ -53,6 +53,8 @@ export function windowLookOf(presetId: string): WindowLook {
       return { heading: 'Cultivation record', accent: '#6FDDA8', top: '#0E2A22', bottom: '#081812', mono: false };
     case 'hard-magic':
       return { heading: 'Arcane ledger', accent: '#C3A2FF', top: '#1D1535', bottom: '#110C21', mono: false };
+    case 'class-awakening':
+      return { heading: 'Status', accent: '#F3B63A', top: '#1E1708', bottom: '#120D05', mono: false };
     case 'superhero':
       return { heading: 'Threat dossier', accent: '#FF7A70', top: '#2B1316', bottom: '#180A0C', mono: true };
     default:
@@ -107,7 +109,16 @@ export function within(value: number, min: number | null, max: number | null): n
 }
 
 /** `off`: switched off, still held; toggle it with `SystemChanges.setItemOff(sheetId, id, !off)`. */
-export type WindowHeld = { id: string; name: string; rank: string | null; effects: string[]; from: string | null; off: boolean };
+export type WindowHeld = {
+  id: string;
+  name: string;
+  rank: string | null;
+  effects: string[];
+  from: string | null;
+  off: boolean;
+  /** Its level, when its group has levels (1 when none is set); null when it has none. */
+  level: number | null;
+};
 
 export type WindowRow =
   | { kind: 'line'; label: string; value: string; strong: boolean; raised: boolean; /** How a boosted value came out; absent when nothing changed it. */ breakdown?: string }
@@ -297,7 +308,9 @@ export function statusWindowView(args: {
 
   const follows: WindowRow[] = compact ? [] : followRows.map((r) => line(r.variable.name, r.display, false, false, r.breakdown));
 
+  const leveledGroups = new Set(system.groupList.filter((g) => g.leveled).map((g) => g.id));
   const heldOf = (i: SheetItem): WindowHeld => ({
+    level: leveledGroups.has(i.item.groupId) ? (profile?.levels.get(i.item.id) ?? 1) : null,
     id: i.item.id,
     name: i.item.name,
     rank: ranks.get(i.item.rankId ?? '') ?? null,
@@ -361,5 +374,5 @@ export const takeAwayLabel = (name: string): string => `Take away ${name}`;
 
 /** A held thing's chip, as a screen reader would have it read. */
 export function heldWords(h: WindowHeld): string {
-  return [h.name, h.rank ?? '', ...h.effects, h.from === null ? '' : `from ${h.from}`, h.off ? 'switched off' : ''].filter((x) => x.length > 0).join(', ');
+  return [h.name, h.level === null ? '' : `level ${h.level}`, h.rank ?? '', ...h.effects, h.from === null ? '' : `from ${h.from}`, h.off ? 'switched off' : ''].filter((x) => x.length > 0).join(', ');
 }

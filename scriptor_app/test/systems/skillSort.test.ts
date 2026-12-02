@@ -6,7 +6,7 @@ import { maps } from '../../src/domain/records/jsonRecord';
 import { NovelSnapshot } from '../../src/domain/snapshot/novelSnapshot';
 import { loggable, skillsToSort, tiedAbilityId } from '../../src/domain/systems/skillTies';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
-import { levelingJobPreset } from '../../src/domain/systems/systemPresets';
+import { levelingJobPreset } from '../../src/domain/systems/extraPresets';
 import { readJson, samplePath } from '../fixtures';
 
 let ids = 0;

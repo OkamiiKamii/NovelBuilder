@@ -27,6 +27,8 @@ export class SheetProfile {
   /** Values the author has set by hand, by variable id. Other formulas that read an overridden value read the
    * author's number. */
   readonly overrides: ReadonlyMap<string, unknown>;
+  /** Held items' levels, by item id (groups with levels only). */
+  readonly levels: ReadonlyMap<string, number>;
 
   constructor(
     args: {
@@ -37,6 +39,7 @@ export class SheetProfile {
       xp?: readonly XpEntry[];
       spent?: ReadonlyMap<string, number>;
       overrides?: ReadonlyMap<string, unknown>;
+      levels?: ReadonlyMap<string, number>;
     } = {},
   ) {
     this.values = args.values ?? new Map();
@@ -46,14 +49,15 @@ export class SheetProfile {
     this.xp = args.xp ?? [];
     this.spent = args.spent ?? new Map();
     this.overrides = args.overrides ?? new Map();
+    this.levels = args.levels ?? new Map();
   }
 
   static of(sheet: SystemSheet, xp?: readonly XpEntry[]): SheetProfile {
-    return new SheetProfile({ values: sheet.values, progress: sheet.progress, itemIds: sheet.itemIds, offIds: sheet.offIds, xp: xp ?? sheet.xp, spent: sheet.spent });
+    return new SheetProfile({ values: sheet.values, progress: sheet.progress, itemIds: sheet.itemIds, offIds: sheet.offIds, xp: xp ?? sheet.xp, spent: sheet.spent, levels: sheet.itemLevels });
   }
 
   withXp(xp: readonly XpEntry[]): SheetProfile {
-    return new SheetProfile({ values: this.values, progress: this.progress, itemIds: this.itemIds, offIds: this.offIds, xp, spent: this.spent, overrides: this.overrides });
+    return new SheetProfile({ values: this.values, progress: this.progress, itemIds: this.itemIds, offIds: this.offIds, xp, spent: this.spent, overrides: this.overrides, levels: this.levels });
   }
 }
 

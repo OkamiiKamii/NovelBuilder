@@ -9,7 +9,7 @@ import { NovelSnapshot } from '../../src/domain/snapshot/novelSnapshot';
 import { systemOutline } from '../../src/domain/systems/screens/outline';
 import { groupsForType, tiedAbilityId, untiedItems, worldTypeOf } from '../../src/domain/systems/skillTies';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
-import { allSystemPresets, levelingJobPreset } from '../../src/domain/systems/systemPresets';
+import { allSystemPresets, levelingJobPreset } from '../../src/domain/systems/extraPresets';
 import { readJson, samplePath } from '../fixtures';
 
 let ids = 0;

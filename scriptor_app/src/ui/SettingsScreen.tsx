@@ -6,8 +6,6 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackupService } from '../data/backupService';
-import { shareTextFile } from '../data/files';
 import { addSampleNovel, sampleNovelTitle } from '../data/sampleNovel';
 import { openNovelSettingKey } from '../data/settingsStore';
 import { readReminder, reminderLabel, reminderSetting } from '../domain/goals/reminder';
@@ -21,6 +19,7 @@ import { RankCard } from './settings/RankSheet';
 import { InfoRow, NavRow, SettingsGroup, SwitchRow } from './settings/SettingsRows';
 import { colors, fonts, sizeClassOf, space } from './theme';
 import { useToast } from './toast';
+import { useBackupChooser } from './exchange/BackupSave';
 import { tutorialShownKey } from './tutorial/TutorialSheet';
 
 export function SettingsScreen() {
@@ -28,6 +27,7 @@ export function SettingsScreen() {
   const revision = useLibraryRevision();
   const router = useRouter();
   const toast = useToast();
+  const backup = useBackupChooser();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const phone = sizeClassOf(width) === 'compact';
@@ -88,9 +88,9 @@ export function SettingsScreen() {
           <NavRow
             icon="content-save-outline"
             label="Save a backup"
-            note="Share a copy of this novel as a file"
+            note="A copy of this novel as a file, on this phone or shared"
             chevron={false}
-            onPress={() => shareTextFile(BackupService.fileNameFor(open.title), lib.backups.exportBackup(open.id)).catch(fail)}
+            onPress={() => backup.ask(open)}
           />
           <NavRow
             icon="close"
@@ -177,6 +177,7 @@ export function SettingsScreen() {
           <Muted>Typefaces: Outfit, Merriweather, Cinzel and JetBrains Mono (SIL Open Font License).</Muted>
         </InfoRow>
       </SettingsGroup>
+      {backup.sheet}
     </ScrollView>
   );
 }

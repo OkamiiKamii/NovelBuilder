@@ -9,7 +9,7 @@ import { type JsonMap } from '../../src/domain/json';
 import { maps } from '../../src/domain/records/jsonRecord';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
 import { entryForAbility, isJobSystem, jobSystems, skillKindKey, skillTieOf, tiedAbilityId, untiedItems, untiedSkills } from '../../src/domain/systems/skillTies';
-import { allSystemPresets, levelingJobPreset } from '../../src/domain/systems/systemPresets';
+import { allSystemPresets, levelingJobPreset } from '../../src/domain/systems/extraPresets';
 import { readJson, samplePath } from '../fixtures';
 
 let ids = 0;

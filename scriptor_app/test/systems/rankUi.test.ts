@@ -4,7 +4,7 @@ import { SystemBlueprint } from '../../src/domain/records/system';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
 import { NovelSnapshot } from '../../src/domain/snapshot/novelSnapshot';
 import { itemEditor, rankPowerEdit, rankPowerNote, rankRows } from '../../src/domain/systems/screens/systemsPage';
-import { levelingJobPreset } from '../../src/domain/systems/systemPresets';
+import { levelingJobPreset } from '../../src/domain/systems/extraPresets';
 import { readJson, samplePath } from '../fixtures';
 
 const bp = (rankPower: number | undefined, byRank: boolean) =>

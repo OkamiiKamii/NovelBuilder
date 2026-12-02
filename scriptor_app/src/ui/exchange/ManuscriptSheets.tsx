@@ -8,7 +8,18 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ExchangeService, type ExportFormat, exportFormatLabel, exportFormatMime, exportFormatNoun, exportFormats } from '../../data/exchangeService';
-import { pickBytesFile, shareBytesFile } from '../../data/files';
+import { folderLabel, pickBytesFile, saveBytesToFolder, shareBytesFile } from '../../data/files';
+import { useLibrary } from '../LibraryContext';
+
+/** The folder on this phone that Save to this phone writes into: `{ uri, name }`, kept on this device. */
+/** The setting that remembers the folder "Save to this phone" saves into (manuscripts and backups alike). */
+export const exportFolderKey = 'export.folder';
+
+/** The remembered folder, or null when none was picked yet. */
+export function readExportFolder(settings: { read(key: string): unknown }): { uri: string; name: string } | null {
+  const stored = settings.read(exportFolderKey);
+  return stored !== null && typeof stored === 'object' && typeof (stored as { uri?: unknown }).uri === 'string' ? { uri: (stored as { uri: string }).uri, name: folderLabel(String((stored as { name?: unknown }).name ?? '')) } : null;
+}
 import { type Block, type Compiled, type ExportOptions, bibleExport, readerExport, sameSwitches } from '../../domain/exchange/compile';
 import { type ImportBlock, ImportException } from '../../domain/exchange/importParse';
 import { type ImportNode, buildStructure, metricsOf, summarise } from '../../domain/exchange/importStructure';
@@ -39,6 +50,8 @@ export function ExportManuscriptSheet({ exchange, novelId, title, onClose }: { e
   const [scopeId, setScopeId] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
   const [said, setSaid] = useState<{ text: string; error: boolean } | null>(null);
+  const lib = useLibrary();
+  const [folder, setFolder] = useState<{ uri: string; name: string } | null>(() => readExportFolder(lib.settings));
   const scopes = useMemo(() => exchange.scopes(novelId), [exchange, novelId]);
   const scope = scopes.some((s) => s.node.id === scopeId) ? scopeId : null;
   const compiled = useMemo<Compiled | { error: string }>(() => {
@@ -59,14 +72,33 @@ export function ExportManuscriptSheet({ exchange, novelId, title, onClose }: { e
   const missing = format === 'pdf' ? pdfMissing(pdfTextOf(compiled)) : [];
   const part = scopes.find((s) => s.node.id === scope)?.node.displayTitle ?? null;
 
-  const run = async () => {
+  /** `where`: saved into the remembered folder on this phone (picked the first time, or `pick` to change it), or
+   * offered through the share sheet. */
+  const run = async (where: 'phone' | 'share', pick = false) => {
     setWorking(true);
     setSaid(null);
     try {
       const bytes = exchange.render(compiled, format);
       const name = ExchangeService.fileName(title, format, part);
-      await shareBytesFile(name, bytes, exportFormatMime[format]);
-      setSaid({ text: `Shared “${name}”. Nothing in the novel changed.`, error: false });
+      if (where === 'share') {
+        await shareBytesFile(name, bytes, exportFormatMime[format]);
+        setSaid({ text: `Shared “${name}”. Nothing in the novel changed.`, error: false });
+        return;
+      }
+      let saved: Awaited<ReturnType<typeof saveBytesToFolder>>;
+      try {
+        saved = await saveBytesToFolder(pick ? null : (folder?.uri ?? null), name, bytes, exportFormatMime[format]);
+      } catch (e) {
+        if (/cancel/i.test(message(e))) {
+          setSaid({ text: 'No folder was chosen: nothing was saved.', error: false });
+          return;
+        }
+        throw e;
+      }
+      const kept = { uri: saved.folderUri, name: saved.folderName };
+      lib.settings.write(exportFolderKey, kept);
+      setFolder(kept);
+      setSaid({ text: `Saved “${saved.savedAs}” to ${saved.folderName} on this phone. Nothing in the novel changed.`, error: false });
     } catch (e) {
       setSaid({ text: e instanceof PdfCannotDraw ? e.message : `The export could not be made: ${message(e)}. Nothing has changed.`, error: true });
     } finally {
@@ -82,17 +114,22 @@ export function ExportManuscriptSheet({ exchange, novelId, title, onClose }: { e
       wide
       footer={
         <View style={styles.footerRow}>
-          <OutlineButton label="Close" tone="muted" onPress={onClose} style={styles.flex} />
+          <OutlineButton label="Share…" icon="share-variant-outline" tone="muted" disabled={nothing || working || missing.length > 0} onPress={() => void run('share')} style={styles.flex} />
           <GoldButton
-            label={working ? 'Exporting…' : `Export ${exportFormatNoun[format]}`}
-            icon="export-variant"
+            label={working ? 'Saving…' : 'Save to this phone'}
+            icon="content-save-outline"
+            accessibilityLabel={`Save the ${exportFormatNoun[format]} to this phone`}
             disabled={nothing || working || missing.length > 0}
-            onPress={() => void run()}
+            onPress={() => void run('phone')}
             style={styles.flex}
           />
         </View>
       }
     >
+      <View style={styles.folderRow}>
+        <Muted>{folder === null ? 'Save to this phone asks for a folder the first time, then remembers it.' : `Saving into: ${folder.name}`}</Muted>
+        {folder !== null && <OutlineButton label="Change folder" compact tone="muted" disabled={working || nothing || missing.length > 0} onPress={() => void run('phone', true)} />}
+      </View>
       <Text style={styles.label}>FORMAT</Text>
       <View style={styles.wrap}>
         {exportFormats.map((f) => (
@@ -339,6 +376,7 @@ export function ImportManuscriptSheet({
 const styles = StyleSheet.create({
   // The sheet's footer is a row already: this one takes its whole width, or the buttons in it shrink to nothing.
   footerRow: { flex: 1, flexDirection: 'row', gap: space.sm },
+  folderRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginBottom: space.sm },
   flex: { flex: 1 },
   row: { flexDirection: 'row', gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },

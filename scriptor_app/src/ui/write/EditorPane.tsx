@@ -30,6 +30,7 @@ import {
   type LensSummary,
   type Sentence,
   type ChapterEndAction,
+  type PanelTap,
 } from '../../editor/ChapterEditor';
 import { type AtmosphereKey, atmospheres, type DeskTool, DeskSheet, LensBar, ListenBar, WritingSettingsSheet } from './DeskSheets';
 import { setFocusMode, useDeskChoice, useDeskSetting, useFocusMode, useWritingPrefs } from './deskState';
@@ -71,6 +72,7 @@ import { placeholderTitle, titleIdeas, titleIdeasMinWords } from '../../domain/m
 import { completionsFor, type NameKey, pageKeys, wordAt } from '../../domain/text/nameKeys';
 import { cardOf, GlanceSheet, GlanceStrip, InChapterStrip, linksIn, NameKeysRow, TitleIdeas, usePageCompany } from './PageCompany';
 import { WordMeter } from './WordMeter';
+import { EditPanelSheet, InsertPanelSheet } from './StatusPanelSheets';
 import { DaySeal } from './DaySeal';
 import { MilestoneMoment } from './MilestoneMoment';
 import { findIn, onFind, takeFind } from './pendingFind';
@@ -513,6 +515,9 @@ export function EditorPane({
   // ---- rhythm (#107) and time-lapse (#108)
 
   const [rhythmOpen, setRhythmOpen] = useState(false);
+  // Status Panels: Insert at the caret, or a panel's Edit (which one, its lines, its character).
+  const [panelInsert, setPanelInsert] = useState(false);
+  const [panelEdit, setPanelEdit] = useState<PanelTap | null>(null);
   const [lapseOpen, setLapseOpen] = useState(false);
   const rhythm = useMemo(
     () => (rhythmOpen ? rhythmOf(docBlocks(live.current.doc).map((b) => b.text)) : RhythmReport.empty),
@@ -771,6 +776,7 @@ export function EditorPane({
     { key: 'sprint', group: 'quick', label: 'Writing sprint', short: 'Sprint', hint: 'Write against the clock', note: 'Pick a length and write without stopping.', icon: 'timer-outline', on: sprintOn, onPress: () => (sprintOn ? setFocusMode(true) : setSprintOpen(true)) },
     { key: 'listen', group: 'quick', label: 'Listen', hint: 'Hear the chapter', note: 'The chapter read aloud by this phone’s voice, from the caret.', icon: 'headphones', on: listen !== null, onPress: () => (listen ? stopListening() : void startListening()) },
     { key: 'find', group: 'quick', label: 'Find and replace', short: 'Find', hint: 'Every match', note: 'Every match, with Replace and Replace all.', icon: 'magnify', onPress: () => setFindOpen(true) },
+    { key: 'panel', group: 'write', label: 'Status Panel', short: 'Panel', hint: 'A character’s status in the chapter', note: 'A character’s status panel at the caret, written as 【 】 lines. Edit it here and their sheet changes too.', icon: 'card-account-details-outline', onPress: () => setPanelInsert(true) },
     { key: 'gap', group: 'write', label: 'Leave a gap', hint: 'Mark a hole to fill later', note: 'Mark a place to come back to: [[ ]] at the caret, or around your words.', icon: 'note-text-outline', onPress: () => editor.current?.gap() },
     {
       key: 'note',
@@ -916,6 +922,7 @@ export function EditorPane({
           />
         </View>
         <IconButton icon="magnify" label="Find and replace" onPress={() => setFindOpen((v) => !v)} color={findOpen ? colors.gold : colors.text} />
+        {phone && editable && <IconButton icon="card-account-details-outline" label="Insert a Status Panel" onPress={() => setPanelInsert(true)} color={colors.text} />}
         {/* The desk's tools as icons on a wide screen (#100). */}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.deskIcons}>
           {deskTools
@@ -1037,6 +1044,7 @@ export function EditorPane({
           onLens={setLensSummary}
           onChapterEnd={(a) => void onChapterEnd(a)}
           onHeadingTap={openRename}
+          onPanelTap={setPanelEdit}
         />
         {editable && <DaySeal today={written.today} goal={goals.daily} />}
         {editable && (
@@ -1207,6 +1215,27 @@ export function EditorPane({
         }}
         onClose={() => setRhythmOpen(false)}
       />
+      {panelInsert && (
+        <InsertPanelSheet
+          onClose={() => setPanelInsert(false)}
+          onInsert={(lines, entryId) => {
+            setPanelInsert(false);
+            if (editable) editor.current?.insertPanel(lines, entryId);
+            else toast('This chapter is read only: the panel was not put in.', { error: true });
+          }}
+        />
+      )}
+      {panelEdit && (
+        <EditPanelSheet
+          lines={panelEdit.lines}
+          entryId={panelEdit.entryId}
+          onClose={() => setPanelEdit(null)}
+          onApply={(lines, entryId, own) => {
+            editor.current?.replacePanel(panelEdit.index, lines, entryId, own);
+            setPanelEdit(null);
+          }}
+        />
+      )}
       <TimeLapseSheet visible={lapseOpen} title={node.title || 'Untitled'} frames={frames} onClose={() => setLapseOpen(false)} />
       <NextNoteSheet
         visible={noteSheet !== null}

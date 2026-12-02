@@ -205,6 +205,10 @@ export class SysGroup {
   get single(): boolean {
     return this.raw['single'] === true;
   }
+  /** What it holds has levels ("Cinder Step Lv.3"), kept per sheet. Absent reads as no levels. */
+  get leveled(): boolean {
+    return this.raw['leveled'] === true;
+  }
 }
 
 const named = (value: unknown): { id: string; name: string }[] =>
@@ -367,6 +371,14 @@ export class SystemSheet extends JsonRecord {
   }
   get note(): string {
     return str(this.raw['note']);
+  }
+  /** The level of each held item in a group with levels, by item id. Absent: level 1. */
+  get itemLevels(): Map<string, number> {
+    const out = new Map<string, number>();
+    for (const [key, v] of Object.entries(mapOrNull(this.raw['itemLevels']) ?? {})) {
+      if (typeof v === 'number' && Number.isInteger(v) && v >= 1) out.set(key, v);
+    }
+    return out;
   }
 }
 

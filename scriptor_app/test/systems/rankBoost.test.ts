@@ -8,7 +8,8 @@ import { SheetProfile, computeSheet } from '../../src/domain/systems/compute';
 import { modifierPreviews } from '../../src/domain/systems/screens/sheetEditor';
 import { statusWindowView } from '../../src/domain/systems/screens/statusWindow';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
-import { allSystemPresets, levelingJobPreset, systemPresets } from '../../src/domain/systems/systemPresets';
+import { systemPresets } from '../../src/domain/systems/systemPresets';
+import { allSystemPresets, levelingJobPreset } from '../../src/domain/systems/extraPresets';
 import { readJson, samplePath } from '../fixtures';
 
 const mod = (id: string, op: string, value: string, byRank = false): JsonMap => ({ id, target: 'str', op, value, ...(byRank ? { byRank: true } : {}) });
@@ -142,7 +143,7 @@ describe('the changes', () => {
 describe('Leveling Job', () => {
   test('it is offered after the original four, which stay as they were', () => {
     expect(systemPresets).toHaveLength(4);
-    expect(allSystemPresets.map((p) => p.id)).toEqual([...systemPresets.map((p) => p.id), 'leveling-job']);
+    expect(allSystemPresets.map((p) => p.id)).toEqual([...systemPresets.map((p) => p.id), 'leveling-job', 'class-awakening']);
   });
 
   test('loads and computes: stats at their start, a Level, ranks by power, Job single, Skills not', () => {

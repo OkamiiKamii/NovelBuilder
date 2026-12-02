@@ -4,7 +4,7 @@ import { StoryModel } from '../../src/domain/model/storyModel';
 import { progressionSheets } from '../../src/domain/progression/screens/progressionTab';
 import { NovelSnapshot } from '../../src/domain/snapshot/novelSnapshot';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
-import { allSystemPresets } from '../../src/domain/systems/systemPresets';
+import { allSystemPresets } from '../../src/domain/systems/extraPresets';
 import { switchedToast, systemChipLabel, systemsOf } from '../../src/domain/systems/screens/systemsPage';
 import { readJson, samplePath } from '../fixtures';
 

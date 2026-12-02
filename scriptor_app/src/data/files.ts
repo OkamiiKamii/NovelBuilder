@@ -3,7 +3,7 @@
 // system's own file and photo pickers, which need no permission.
 
 import * as DocumentPicker from 'expo-document-picker';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
@@ -16,6 +16,46 @@ export async function shareTextFile(fileName: string, text: string, mimeType = '
   file.write(text);
   if (!(await Sharing.isAvailableAsync())) throw new Error('This phone cannot share files.');
   await Sharing.shareAsync(file.uri, { mimeType, dialogTitle: fileName });
+}
+
+/** A name not yet in `taken`: "Book.epub", else "Book (2).epub", "Book (3).epub"… so nothing is ever overwritten. */
+export function freeName(fileName: string, taken: ReadonlySet<string>): string {
+  if (!taken.has(fileName)) return fileName;
+  // A backup's ending is the two parts ".novel.json": the count goes before both, so it stays a backup.
+  const dot = fileName.toLowerCase().endsWith('.novel.json') ? fileName.length - '.novel.json'.length : fileName.lastIndexOf('.');
+  const stem = dot > 0 ? fileName.slice(0, dot) : fileName;
+  const ext = dot > 0 ? fileName.slice(dot) : '';
+  for (let n = 2; ; n++) {
+    const name = `${stem} (${n})${ext}`;
+    if (!taken.has(name)) return name;
+  }
+}
+
+/** A folder's name as the writer knows it: Android gives "primary:Documents" or "primary:Books/Drafts"; this is "Documents" or "Drafts". */
+export const folderLabel = (name: string): string => name.replace(/^.*[:/]/, '') || name;
+
+/** Saves a file into a folder on this phone (Android's own folder picker, asked once: the folder is remembered and its
+ * permission kept). `folderUri` null, or a folder no longer there: the picker is shown. Never overwrites: a name taken
+ * gets "(2)". Resolves with the folder (to remember) and the name it was saved as; rejects if the picker is cancelled. */
+export async function saveBytesToFolder(folderUri: string | null, fileName: string, bytes: Uint8Array, mimeType: string): Promise<{ folderUri: string; savedAs: string; folderName: string }> {
+  let dir: Directory | null = null;
+  let taken: Set<string> | null = null;
+  if (folderUri !== null) {
+    try {
+      dir = new Directory(folderUri);
+      taken = new Set(dir.list().map((f) => f.name));
+    } catch {
+      dir = null;
+    }
+  }
+  if (dir === null || taken === null) {
+    dir = await Directory.pickDirectoryAsync();
+    taken = new Set(dir.list().map((f) => f.name));
+  }
+  const savedAs = freeName(fileName, taken);
+  const file = dir.createFile(savedAs, mimeType);
+  file.write(bytes);
+  return { folderUri: dir.uri, savedAs: file.name || savedAs, folderName: folderLabel(dir.name) };
 }
 
 /** Offers a file made in the app (an ebook, a zip) through the share sheet. Resolves once the sheet closes. */

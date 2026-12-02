@@ -5,7 +5,8 @@ import { NovelSnapshot } from '../../src/domain/snapshot/novelSnapshot';
 import { maps } from '../../src/domain/records/jsonRecord';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
 import { addKinds, addRankBoost, boostLines, formulaInWords, systemOutline } from '../../src/domain/systems/screens/outline';
-import { allSystemPresets, blankBlueprint, levelingJobPreset } from '../../src/domain/systems/systemPresets';
+import { blankBlueprint } from '../../src/domain/systems/systemPresets';
+import { allSystemPresets, levelingJobPreset } from '../../src/domain/systems/extraPresets';
 import { readJson, samplePath } from '../fixtures';
 
 let ids = 0;

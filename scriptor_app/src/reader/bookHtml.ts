@@ -8,6 +8,7 @@ import type { Run } from '../domain/exchange/compile';
 import { type Book, castLines, type Section } from '../domain/reader/book';
 import { type ReaderFont, type ReaderPrefs, resolveLook } from '../domain/reader/readerPrefs';
 import { type FirstLetter, showsFirstLetter } from '../domain/writingPrefs';
+import { isPanelLine } from '../domain/systems/statusPanelText';
 import type { ReaderMode, ReaderSectionHtml } from './ReaderView';
 
 /** The typefaces already on an Android device (the Flutter reader's choice there), with the same fallbacks. */
@@ -159,7 +160,9 @@ function chapterHtml(book: Book, s: Section, prefs: ReaderPrefs, dropCap: boolea
         gapNext = 0.5;
         break;
       case 'paragraph': {
-        const indent = !first && look.indented && block.align === null && !block.quote;
+        // A Status Panel's 【 】 line: never indented, and it never opens the chapter with the raised first letter.
+        const panel = isPanelLine(block.runs.map((r) => r.text).join(''));
+        const indent = !first && look.indented && block.align === null && !block.quote && !panel;
         const align =
           block.align === 'center' ? 'center' : block.align === 'right' ? 'right' : block.align === 'justify' ? 'justify' : 'var(--align)';
         const style = [
@@ -169,7 +172,7 @@ function chapterHtml(book: Book, s: Section, prefs: ReaderPrefs, dropCap: boolea
           block.quote ? 'font-style:italic;padding-left:2em;' : '',
         ].join('');
         // The chapter's first paragraph of prose (not a quote, not centred) opens the chapter.
-        const opens = !opened && block.runs.length > 0 && !block.quote && block.align !== 'center' && block.align !== 'right';
+        const opens = !opened && !panel && block.runs.length > 0 && !block.quote && block.align !== 'center' && block.align !== 'right';
         if (opens) opened = true;
         out.push(`<p${opens ? ' class="opens"' : ''} style="${style}">${block.runs.length === 0 ? '&nbsp;' : runsHtml(block.runs)}</p>`);
         first = false;

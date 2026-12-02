@@ -6,15 +6,14 @@ import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackupService } from '../../data/backupService';
 import type { RestorePoint } from '../../data/draftStore';
-import { shareTextFile } from '../../data/files';
 import { openNovelSettingKey } from '../../data/settingsStore';
 import { Sheet } from '../dialogs';
 import { GoldButton, Icon, Muted, OutlineButton, Panel } from '../kit';
 import { useLibrary, useLibraryRevision } from '../LibraryContext';
 import { colors, fonts, space } from '../theme';
 import { useToast } from '../toast';
+import { useBackupChooser } from '../exchange/BackupSave';
 
 const dateTime = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const when = (ms: number) => dateTime.format(new Date(ms));
@@ -24,6 +23,7 @@ export function BackupsScreen() {
   const revision = useLibraryRevision();
   const router = useRouter();
   const toast = useToast();
+  const backup = useBackupChooser();
   const insets = useSafeAreaInsets();
   const [pick, setPick] = useState<RestorePoint | null>(null);
 
@@ -88,7 +88,7 @@ export function BackupsScreen() {
             <GoldButton
               label={`Save a backup of ${open.title || 'Untitled novel'}`}
               icon="content-save-outline"
-              onPress={() => shareTextFile(BackupService.fileNameFor(open.title), lib.backups.exportBackup(open.id)).catch(fail)}
+              onPress={() => backup.ask(open)}
             />
           </Panel>
         )}
@@ -122,6 +122,7 @@ export function BackupsScreen() {
           ))
         )}
       </ScrollView>
+      {backup.sheet}
 
       <Sheet
         visible={pick !== null}

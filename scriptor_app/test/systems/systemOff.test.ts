@@ -5,7 +5,7 @@ import { StoryModel } from '../../src/domain/model/storyModel';
 import { SystemBlueprint, isSystemOn } from '../../src/domain/records/system';
 import { NovelSnapshot } from '../../src/domain/snapshot/novelSnapshot';
 import { SystemChanges, ChangeRefused } from '../../src/domain/systems/systemChanges';
-import { allSystemPresets } from '../../src/domain/systems/systemPresets';
+import { allSystemPresets } from '../../src/domain/systems/extraPresets';
 import { addSheet, deleteSystemDialog, systemSwitch, systemsOf, systemsWords, turnSystemOff, turnSystemOn } from '../../src/domain/systems/screens/systemsPage';
 import { readJson, samplePath } from '../fixtures';
 

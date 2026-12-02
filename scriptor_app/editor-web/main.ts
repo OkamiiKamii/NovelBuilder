@@ -32,6 +32,7 @@ import {
   setChapterHeading,
   setSpine,
 } from './extras';
+import { insertPanel, panelPlugin, replacePanel } from './panels';
 import { jsonEquals, type JsonMap } from '../src/domain/json';
 import { normalizeProse } from '../src/domain/prose';
 
@@ -46,7 +47,8 @@ type Outgoing =
   | { type: 'lens'; summary: LensSummary }
   | { type: 'error'; message: string }
   | { type: 'chapterEndTap'; action: ChapterEndAction }
-  | { type: 'headingTap' };
+  | { type: 'headingTap' }
+  | { type: 'panelTap'; index: number; lines: string[]; entryId: string | null };
 
 export type EditorUiState = {
   bold: boolean;
@@ -421,7 +423,9 @@ type Incoming =
   | { type: 'chapterEnd'; info: ChapterEndInfo | null }
   | { type: 'heading'; info: ChapterHeadingInfo | null }
   | { type: 'insert'; replace: number; text: string }
-  | { type: 'appendLines'; lines: string[] };
+  | { type: 'appendLines'; lines: string[] }
+  | { type: 'insertPanel'; lines: string[]; entryId: string | null }
+  | { type: 'replacePanel'; index: number; lines: string[]; entryId: string | null; own?: number };
 
 /** Lines written at the end of the chapter, each a paragraph of its own, the caret after them (a system's message, from
  * Systems): into the last paragraph when it is empty, else after it. One step of the history, so one Undo takes them
@@ -591,6 +595,12 @@ function receive(raw: string): void {
       case 'appendLines':
         appendLines(m.lines);
         break;
+      case 'insertPanel':
+        if (editor.isEditable) insertPanel(editor, m.lines, m.entryId);
+        break;
+      case 'replacePanel':
+        if (editor.isEditable) replacePanel(editor, m.index, m.lines, m.entryId, m.own);
+        break;
       case 'chapterEnd':
         setChapterEnd(m.info, (action) => send({ type: 'chapterEndTap', action }));
         document.body.classList.toggle('has-end', m.info !== null);
@@ -706,6 +716,11 @@ function speaking(range: { from: number; to: number } | null): void {
 
 // Today's ink, the chapter's heading and end, and its spine.
 editor.registerPlugin(inkPlugin());
+editor.registerPlugin(
+  panelPlugin((index, run) => {
+    if (editor.isEditable) send({ type: 'panelTap', index, lines: run.lines, entryId: run.entryId });
+  }),
+);
 placeChapterEnd(root);
 placeChapterHeading(root);
 addEventListener('resize', () => refreshSpine());

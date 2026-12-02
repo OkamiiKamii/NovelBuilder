@@ -14,7 +14,8 @@ import { type JsonMap, str } from '../../json';
 import { maps } from '../../records/jsonRecord';
 import { dartToLowerCase } from '../../text/dartString';
 import { type PagesSystem } from '../fromPages';
-import { type SystemPreset, allSystemPresets } from '../systemPresets';
+import { type SystemPreset } from '../systemPresets';
+import { allSystemPresets } from '../extraPresets';
 import { exampleHeld } from './statusWindow';
 
 /** The motif of each preset, by its id (Material icon names; an unknown one has the system mark). */

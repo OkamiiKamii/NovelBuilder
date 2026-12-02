@@ -11,7 +11,7 @@ import { EntityRef, abilityId } from '../../src/domain/model/entityRef';
 import { StoryModel } from '../../src/domain/model/storyModel';
 import { NovelSnapshot } from '../../src/domain/snapshot/novelSnapshot';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
-import { allSystemPresets } from '../../src/domain/systems/systemPresets';
+import { allSystemPresets } from '../../src/domain/systems/extraPresets';
 import { addSheet, removeSystem, turnSystemOff, turnSystemOn } from '../../src/domain/systems/screens/systemsPage';
 import { lifeHistory } from '../../src/domain/timeline/lifeHistory';
 import { graphSummary, progressionRows } from '../../src/domain/visualize/summaries';

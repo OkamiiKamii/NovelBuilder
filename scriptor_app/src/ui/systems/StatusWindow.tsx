@@ -75,11 +75,14 @@ export function WindowView({
   onHold,
   onSwitch,
   onNew,
+  onLevel,
   frameRef,
   wide,
 }: {
   view: StatusWindowView;
   onEdit?: (e: SheetEdit) => void;
+  /** A held thing's new level (groups with levels). */
+  onLevel?: (itemId: string, level: number) => void;
   onHold?: (itemId: string, hold: boolean) => void;
   /** A held thing switched off (true) or on (false); it stays held. */
   onSwitch?: (itemId: string, off: boolean) => void;
@@ -172,7 +175,7 @@ export function WindowView({
         {view.groups.map((g) => (
           <View key={`g-${g.id}`}>
             {rule(`rg-${g.id}`)}
-            <Group look={look} group={g} onHold={onHold} onSwitch={onSwitch} onNew={onNew} />
+            <Group look={look} group={g} onHold={onHold} onSwitch={onSwitch} onNew={onNew} onLevel={onLevel} />
           </View>
         ))}
       </View>
@@ -382,7 +385,7 @@ function Choose({ look, row, onChoose }: { look: WindowLook; row: Extract<Window
 }
 
 /** A group of what the sheet holds: its label (with Add when editing), and its chips. */
-function Group({ look, group, onHold, onSwitch, onNew }: { look: WindowLook; group: WindowGroup; onHold?: (itemId: string, hold: boolean) => void; onSwitch?: (itemId: string, off: boolean) => void; onNew?: (groupId: string, groupName: string) => void }) {
+function Group({ look, group, onHold, onSwitch, onNew, onLevel }: { look: WindowLook; group: WindowGroup; onHold?: (itemId: string, hold: boolean) => void; onSwitch?: (itemId: string, off: boolean) => void; onNew?: (groupId: string, groupName: string) => void; onLevel?: (itemId: string, level: number) => void }) {
   const t = textOf(look);
   const [adding, setAdding] = useState(false);
   const editing = group.more !== null;
@@ -405,6 +408,16 @@ function Group({ look, group, onHold, onSwitch, onNew }: { look: WindowLook; gro
           {group.held.map((h) => (
             <View key={h.id} style={styles.heldRow}>
               <Held look={look} held={h} />
+              {editing && onLevel !== undefined && h.level !== null && (
+                <>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Lower ${h.name}'s level`} disabled={h.level <= 1} onPress={() => onLevel(h.id, h.level! - 1)} style={[styles.takeAway, h.level <= 1 && styles.dim]}>
+                    <Icon name="minus" size={18} color={look.accent} />
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Raise ${h.name}'s level`} onPress={() => onLevel(h.id, h.level! + 1)} style={styles.takeAway}>
+                    <Icon name="plus" size={18} color={look.accent} />
+                  </Pressable>
+                </>
+              )}
               {editing && onSwitch !== undefined && (
                 <Switch
                   value={!h.off}
@@ -448,6 +461,7 @@ function Held({ look, held }: { look: WindowLook; held: WindowHeld }) {
         <Text style={{ color: look.accent }}>[</Text>
         {held.name}
         <Text style={{ color: look.accent }}>]</Text>
+        {held.level !== null && <Text style={t(11, { color: look.accent, bold: true })}>{`  Lv.${held.level}`}</Text>}
         {held.rank !== null && <Text style={t(11, { color: look.accent })}>{`  ${held.rank}`}</Text>}
       </Text>
       {held.effects.length > 0 && <Text style={t(11, { color: withAlpha(ink, 0.65) })}>{held.effects.join(' · ')}</Text>}
@@ -552,6 +566,7 @@ export function StatusWindow({
         onEdit={editing ? (e) => sys.now((c) => applyEdit(c, sheet!.id, e)) : undefined}
         onHold={editing ? (id, hold) => sys.now((c) => applyHold(c, sheet!.id, id, hold)) : undefined}
         onSwitch={editing ? (id, off) => sys.now((c) => c.setItemOff(sheet!.id, id, off)) : undefined}
+        onLevel={editing ? (id, level) => sys.now((c) => c.setItemLevel(sheet!.id, id, level)) : undefined}
         onNew={editing ? (groupId, group) => setNaming({ groupId, group }) : undefined}
       />
       {view.caption.length > 0 && <Text style={styles.caption}>{view.caption}</Text>}

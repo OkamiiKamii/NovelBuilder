@@ -25,6 +25,7 @@ export const bracketKey = (novelId: string): string => `systems.bracket.${novelI
 /** Which window a blueprint wears, from its own words: a cultivation record for realms and qi, an arcane ledger for
  * mana and spells, a threat dossier for powers, else a game's status screen. */
 export function windowKindOf(system: SystemBlueprint): string {
+  if (system.raw['preset'] === 'class-awakening') return 'class-awakening';
   const words = [system.name, ...system.groupList.map((g) => g.name), ...system.tracks.map((t) => t.name), ...system.variables.map((v) => v.name)]
     .join(' ')
     .toLowerCase();

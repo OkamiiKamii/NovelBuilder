@@ -72,6 +72,16 @@ body { color: var(--text); }
 #editor .ProseMirror li p { margin: 0 0 0.3em; }
 #editor .ProseMirror hr { border: none; border-top: 1px solid #272E40; margin: 1.5em 0; }
 #editor .ProseMirror .entity-link { text-decoration: underline dotted var(--gold); text-underline-offset: 3px; }
+/* A Status Panel: its 【 】 lines drawn as one box while writing (they stay plain paragraphs in the chapter). */
+#editor .ProseMirror p.sp-line { margin: 0; padding: 2px 14px; background: #13161F; border-left: 1px solid var(--sky); border-right: 1px solid var(--sky);
+  font-family: 'Outfit', sans-serif; font-size: 0.85em; text-indent: 0; color: #E2E8F0; }
+#editor .ProseMirror p.sp-first { padding-top: 10px; border-top: 1px solid var(--sky); border-radius: 10px 10px 0 0; color: var(--sky);
+  font-family: 'Cinzel', serif; letter-spacing: 1px; display: flex; justify-content: space-between; align-items: center; }
+#editor .ProseMirror p.sp-last { padding-bottom: 10px; border-bottom: 1px solid var(--sky); border-radius: 0 0 10px 10px; margin-bottom: var(--para);
+  box-shadow: 0 8px 18px rgba(56, 189, 248, 0.10); }
+#editor .ProseMirror p.sp-first.sp-last { border-radius: 10px; }
+#editor .ProseMirror .sp-edit { font-family: 'Outfit', sans-serif; font-size: 13px; letter-spacing: 0; color: #0A0B0E; background: var(--gold);
+  border: 0; border-radius: 8px; padding: 0 14px; min-height: 36px; margin-left: 8px; }
 #editor .ProseMirror .find-match { background: rgba(56, 189, 248, 0.25); border-radius: 2px; }
 #editor .ProseMirror .find-current { background: rgba(243, 182, 58, 0.5); border-radius: 2px; }
 #editor .ProseMirror ::selection { background: rgba(243, 182, 58, 0.35); }

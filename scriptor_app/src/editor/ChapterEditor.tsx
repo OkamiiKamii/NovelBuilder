@@ -115,7 +115,14 @@ export type ChapterEditorHandle = {
   insert(replace: number, text: string): void;
   /** Writes `lines` at the end of the chapter, a paragraph each, the caret after (one Undo takes them back). */
   appendLines(lines: string[]): void;
+  /** Puts a Status Panel's lines in at the caret, the name linked to `entryId`. */
+  insertPanel(lines: string[], entryId: string | null): void;
+  /** Rewrites the `index`th Status Panel in the chapter with `lines`. */
+  replacePanel(index: number, lines: string[], entryId: string | null, own?: number): void;
 };
+
+/** A Status Panel's Edit, pressed: which one (top to bottom), its lines now, and the character its name links to. */
+export type PanelTap = { index: number; lines: string[]; entryId: string | null };
 
 type Props = {
   look: EditorLook;
@@ -131,6 +138,8 @@ type Props = {
   onChapterEnd?: (action: ChapterEndAction) => void;
   /** The chapter's title above the first line was tapped. */
   onHeadingTap?: () => void;
+  /** A Status Panel's Edit was pressed. */
+  onPanelTap?: (tap: PanelTap) => void;
 };
 
 export const ChapterEditor = forwardRef<ChapterEditorHandle, Props>(function ChapterEditor(props, ref) {
@@ -215,6 +224,8 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, Props>(function Cha
       heading: (info) => post({ type: 'heading', info }),
       insert: (replace, text) => post({ type: 'insert', replace, text }),
       appendLines: (lines) => post({ type: 'appendLines', lines }),
+      insertPanel: (lines, entryId) => post({ type: 'insertPanel', lines, entryId }),
+      replacePanel: (index, lines, entryId, own) => post({ type: 'replacePanel', index, lines, entryId, own }),
     }),
     [post],
   );
@@ -265,6 +276,9 @@ export const ChapterEditor = forwardRef<ChapterEditorHandle, Props>(function Cha
           break;
         case 'headingTap':
           p.onHeadingTap?.();
+          break;
+        case 'panelTap':
+          p.onPanelTap?.({ index: Number(m.index), lines: (m.lines as string[]) ?? [], entryId: typeof m.entryId === 'string' ? m.entryId : null });
           break;
       }
     },

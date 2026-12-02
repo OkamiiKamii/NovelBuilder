@@ -61,6 +61,16 @@ export function GroupEditor({ sys, system, model, id, onRemove }: Part & { model
           accessibilityLabel={`${box.name}: ${kitsWords.single}`}
         />
       </View>
+      <View style={styles.switchRow}>
+        <Text style={styles.switchText}>{kitsWords.leveled}</Text>
+        <Switch
+          value={box.leveled}
+          onValueChange={(v) => sys.now(editList(system.id, 'groups', (all) => patched(all, g.id, { leveled: v })))}
+          trackColor={{ true: colors.gold, false: colors.border }}
+          thumbColor={colors.text}
+          accessibilityLabel={`${box.name}: ${kitsWords.leveled}`}
+        />
+      </View>
       <View style={styles.gapXs}>
         <Text style={styles.label}>World type</Text>
         <View style={styles.typeRow}>

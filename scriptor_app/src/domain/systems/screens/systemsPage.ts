@@ -433,6 +433,7 @@ export const kitsWords = {
   ranksHint: 'Common, Advanced, Unique…',
   groupName: 'Group name',
   single: 'Held one at a time',
+  leveled: 'Has levels (Lv.1, Lv.2…)',
   addGroup: 'A group',
 } as const;
 
@@ -440,6 +441,7 @@ export const kitsWords = {
 export function groupBox(system: SystemBlueprint, groupId: string): {
   name: string;
   single: boolean;
+  leveled: boolean;
   removeLabel: string;
   removeSemantics: string;
   removeWhat: string;
@@ -452,6 +454,7 @@ export function groupBox(system: SystemBlueprint, groupId: string): {
   return {
     name: group.name,
     single: group.single,
+    leveled: group.leveled,
     removeLabel: `Remove ${group.name}`,
     removeSemantics: `Remove the group ${group.name} and its items`,
     removeWhat: `the group ${group.name}`,

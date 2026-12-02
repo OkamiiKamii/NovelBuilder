@@ -9,11 +9,12 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BackupService, type ImportPreview } from '../../data/backupService';
+import { type ImportPreview } from '../../data/backupService';
 import { ReviewMark } from '../../domain/collab/reviewFiles';
 import { SnapshotError } from '../../domain/snapshot/novelSnapshot';
 import { openReviewCopy } from '../collab/useCollab';
-import { pickTextFile, shareTextFile } from '../../data/files';
+import { pickTextFile } from '../../data/files';
+import { useBackupChooser } from '../exchange/BackupSave';
 import { openNovelSettingKey } from '../../data/settingsStore';
 import { requestEnd } from '../write/pendingFind';
 import { startWritingSprint } from '../write/Sprint';
@@ -72,6 +73,7 @@ export function LibraryScreen() {
   const revision = useLibraryRevision();
   const router = useRouter();
   const toast = useToast();
+  const backup = useBackupChooser();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const size = sizeClassOf(width);
@@ -210,13 +212,7 @@ export function LibraryScreen() {
     }, 'The novel could not be made');
   };
 
-  const saveBackup = async (novel: Novel) => {
-    try {
-      await shareTextFile(BackupService.fileNameFor(novel.title), lib.backups.exportBackup(novel.id));
-    } catch (e) {
-      toast(`The backup could not be saved (${message(e)}).`, { error: true });
-    }
-  };
+  const saveBackup = (novel: Novel) => backup.ask(novel);
 
   const importFile = async () => {
     try {
@@ -673,6 +669,7 @@ export function LibraryScreen() {
           }, 'It could not be imported');
         }}
       />
+      {backup.sheet}
       <BackupSheet
         visible={backupsOpen}
         novels={active}

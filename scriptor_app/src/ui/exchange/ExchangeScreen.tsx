@@ -7,9 +7,9 @@ import { useRouter } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { BackupService, type ImportPreview } from '../../data/backupService';
+import { type ImportPreview } from '../../data/backupService';
 import { ExchangeService } from '../../data/exchangeService';
-import { pickTextFile, shareBytesFile, shareTextFile } from '../../data/files';
+import { pickTextFile, shareBytesFile } from '../../data/files';
 import { openNovelSettingKey } from '../../data/settingsStore';
 import { ReviewMark } from '../../domain/collab/reviewFiles';
 import type { ImportBlock } from '../../domain/exchange/importParse';
@@ -24,6 +24,7 @@ import { colors, fonts, space } from '../theme';
 import { useToast } from '../toast';
 import { lastNodeSetting } from '../write/WriteScreen';
 import { DataExportSheet } from './DataExportSheet';
+import { useBackupSave } from './BackupSave';
 import { ExportManuscriptSheet, ImportManuscriptSheet, pickManuscript } from './ManuscriptSheets';
 import { ImportTemplateSheet, ShareTemplateSheet, type TemplateSource, readTemplate, templateFileName, templateSources } from './TemplateSheets';
 import { useLibrary } from '../LibraryContext';
@@ -92,13 +93,9 @@ export function ExchangeScreen() {
       toast(`The file could not be read (${message(e)}). Nothing was added.`, { error: true });
     }
   };
-  const exportBackup = async () => {
-    if (novelId === null) return;
-    try {
-      await shareTextFile(BackupService.fileNameFor(title), lib.backups.exportBackup(novelId));
-    } catch (e) {
-      toast(`The backup could not be saved (${message(e)}).`, { error: true });
-    }
+  const saveBackup = useBackupSave();
+  const exportBackup = (where: 'phone' | 'share') => {
+    if (novelId !== null) void saveBackup({ id: novelId, title }, where);
   };
   const importBackup = async () => {
     try {
@@ -152,10 +149,11 @@ export function ExchangeScreen() {
         title="Full backup"
         about="A backup is the whole novel in one file: every chapter, version, record, link, custom field, history, alternate history and saved view, in the same .novel.json format the original Novel Builder writes. It is the only export that can bring a novel back. Importing one shows what it holds, and what it would change, before anything is written."
       >
-        {open !== null && <OutlineButton label={`Export backup of “${title}”`} icon="content-save-outline" onPress={() => void exportBackup()} />}
+        {open !== null && <OutlineButton label={`Save backup of “${title}” to this phone`} icon="content-save-outline" onPress={() => void exportBackup('phone')} />}
+        {open !== null && <OutlineButton label="Share backup…" icon="share-variant-outline" onPress={() => void exportBackup('share')} />}
         <OutlineButton label="Import a backup…" icon="backup-restore" onPress={() => void importBackup()} />
       </Section>
-      <Muted>Everything here is made on this device. Nothing is uploaded: each file goes only to the place you choose in the share sheet.</Muted>
+      <Muted>Everything here is made on this device. Nothing is uploaded: each file goes only to the folder on this phone, or the place in the share sheet, that you choose.</Muted>
 
       {sheet?.sheet === 'export' && novelId !== null && <ExportManuscriptSheet exchange={exchange} novelId={novelId} title={title} onClose={close} />}
       {sheet?.sheet === 'import' && novelId !== null && (

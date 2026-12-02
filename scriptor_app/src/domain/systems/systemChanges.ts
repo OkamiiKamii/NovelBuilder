@@ -306,7 +306,23 @@ export class SystemChanges extends RecordChanges {
     // Written only when something is off, so a sheet that never used it stays as it was.
     if (offIds.length > 0) saved['offIds'] = offIds;
     else delete saved['offIds'];
+    // Levels only of what is held, in a group with levels; written only when there is one.
+    const leveledGroups = new Set(system.groupList.filter((g) => g.leveled).map((g) => g.id));
+    const itemLevels: JsonMap = {};
+    for (const [key, value] of Object.entries(mapOrNull(next['itemLevels']) ?? {})) {
+      const item = items.find((i) => i.id === key);
+      const held = itemIds.includes(key) || granted.has(key);
+      if (item && held && leveledGroups.has(item.groupId) && typeof value === 'number' && Number.isInteger(value) && value >= 1) itemLevels[key] = value;
+    }
+    if (Object.keys(itemLevels).length > 0) saved['itemLevels'] = itemLevels;
+    else delete saved['itemLevels'];
     this.put('systemSheets', saved);
+  }
+
+  /** Sets a held item's level (1 or more), in a group with levels. */
+  setItemLevel(sheetId: string, itemId: string, level: number): void {
+    if (!Number.isInteger(level) || level < 1) throw new ChangeRefused('A level is a whole number, 1 or more.');
+    this.updateSheet(sheetId, (cur) => ({ itemLevels: { ...(mapOrNull(cur.raw['itemLevels']) ?? {}), [itemId]: level } }));
   }
 
   /** Switches a held item off (or on again) on a sheet: it stays held and listed, but changes nothing while off. */

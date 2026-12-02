@@ -4,7 +4,7 @@ import { StoryModel } from '../../src/domain/model/storyModel';
 import { NovelSnapshot } from '../../src/domain/snapshot/novelSnapshot';
 import { tiedAbilityId, untiedSkills } from '../../src/domain/systems/skillTies';
 import { SystemChanges } from '../../src/domain/systems/systemChanges';
-import { allSystemPresets } from '../../src/domain/systems/systemPresets';
+import { allSystemPresets } from '../../src/domain/systems/extraPresets';
 import { linkWords, manySystems, skillChoiceLabel, tiedNameSave, tieChooserLabel, tieWords, undoTie } from '../../src/ui/organize/skillTieWords';
 import { readJson, samplePath } from '../fixtures';
 
