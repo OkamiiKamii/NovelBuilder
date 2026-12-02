@@ -1,10 +1,10 @@
 # Status Panel in chapters, Class Awakening, Save to phone
 
-Status: **built 2026-12-02** (owner said "Okay"), QA fixes done the same day: an update keeps the writer's own 【 】
+Status: **done 2026-12-02** (committed cff7515, installed on the phone). Built 2026-12-02 (owner said "Okay"), QA fixes done the same day: an update keeps the writer's own 【 】
 lines after a panel, the presets moved to `extraPresets.ts`, a backup can be saved to the phone. Typecheck, Jest (2219)
 and lint (0 errors) pass. Tested on the emulator 2026-12-02 (insert, Edit → Update, Undo, backup saved, cancelled and
 shared; fixed there: the panel sheets' footer buttons, the panel text's colour on the paper page). Every backup button (Library ⋯, Settings, Backups, Import & export) now
-offers Save to this phone or Share, from `src/ui/exchange/BackupSave.tsx`. **Next:** the phone.
+offers Save to this phone or Share, from `src/ui/exchange/BackupSave.tsx`. Owner kept Edit → "Update the panel" in place of a ⋮ "Refresh from sheet" (Decision 1, changed 2026-12-02).
 
 Change from the plan: a panel is **not** a new kind of block. The manuscript format must stay readable by the Flutter
 app, so a panel is plain paragraphs of 【 】 lines. The Name is linked to the character with the existing entity link.
@@ -60,8 +60,8 @@ the device as described in the memory note.
 ## Decisions (owner, 2026-12-02)
 
 1. **Snapshot:** a panel keeps what it showed at its chapter. A later change to the character does not change it.
-   An edit made inside the panel still updates the sheet. "Refresh from sheet" in the panel's ⋮ menu is the only
-   way to pull in newer values.
+   An edit made inside the panel still updates the sheet. Edit → "Update the panel" is the only way to pull in newer values (the owner kept
+   this over a ⋮ "Refresh from sheet").
 2. **Written format (reading mode and every export):** written in the style of Chinese web novels. Each line is in its
    own 【 】, left-aligned, as `Label: value`, in a fixed order. Lists are joined with ", ". An empty part is
    written as "None". A level is written as "(Lv.N)", and only where levels are on:
