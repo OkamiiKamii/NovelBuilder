@@ -1,0 +1,57 @@
+# XcodeGen spec. On the Mac: `brew install xcodegen`, then `xcodegen generate` in this folder.
+# Never edit Scriptor.xcodeproj by hand; it is regenerated from this file.
+name: Scriptor
+options:
+  bundleIdPrefix: com.scriptor
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    # Set once on the Mac: Xcode > Settings > Accounts shows your Personal Team id.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+packages:
+  ScriptorCore:
+    path: Packages/ScriptorCore
+targets:
+  Scriptor:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: ScriptorCore
+    settings:
+      base:
+        # Must be unique across Apple. If signing says it is taken, change the ending (keep it the same forever after:
+        # a new id is a new app with an empty library).
+        PRODUCT_BUNDLE_IDENTIFIER: com.scriptor.app
+        TARGETED_DEVICE_FAMILY: "1"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Scriptor
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+    info:
+      path: App/Info.plist
+      properties:
+        UIAppFonts:
+          - Outfit.ttf
+          - Merriweather.ttf
+          - Merriweather-Italic.ttf
+          - Cinzel.ttf
+          - JetBrainsMono.ttf
+        LSSupportsOpeningDocumentsInPlace: false
+schemes:
+  Scriptor:
+    build:
+      targets:
+        Scriptor: all
+    test:
+      targets:
+        - package: ScriptorCore/ScriptorCoreTests

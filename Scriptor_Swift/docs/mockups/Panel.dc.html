@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scriptor — Status Panel in a chapter</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Outfit:wght@400;500;600;700&amp;family=Merriweather:ital,wght@0,400;1,400&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#F3B63A}a:hover{color:#FFD36B}
+button{font-family:Outfit,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width:440px;height:956px;box-sizing:border-box;padding-top:62px;background:#0A0B0E;color:#F8FAFC;font-family:Outfit,sans-serif;display:flex;flex-direction:column;overflow:hidden;position:relative">
+  <div style="display:flex;align-items:center;justify-content:center;height:48px;font-family:Cinzel,serif;font-size:17px;font-weight:700">12 · The Ash Trial</div>
+
+  <div style="margin:8px 12px 0;border-radius:18px;background:#F3EBDD;padding:22px 22px 0;display:flex;flex-direction:column;gap:14px;height:440px;overflow:hidden">
+    <p style="margin:0;font-family:Merriweather,serif;font-size:15px;line-height:1.7;color:#2A2118">The light answered. Words rose behind his eyes, written in a hand that was not his.</p>
+    <div style="position:relative;border:1px solid #38BDF8;border-radius:12px;background:#13161F;padding:12px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px;color:#E2E8F0">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:Cinzel,serif;color:#38BDF8;letter-spacing:1px">【Status Panel】</span><button style="height:34px;padding:0 16px;border:0;border-radius:10px;background:#F3B63A;color:#0A0B0E;font-size:14px;font-weight:600">Edit</button></div>
+      <span>【Name: <span style="border-bottom:1px dotted #F3B63A">Kael Ashborne</span>】</span>
+      <span>【Rank: Silver Awakened】</span>
+      <span>【Job: Ashblade Warden】</span>
+      <span>【Skills: Cinder Step (Lv.3), Ember Guard (Lv.1)】</span>
+      <span>【Talents: Iron Will】</span>
+    </div>
+    <p style="margin:0;font-family:Merriweather,serif;font-size:15px;line-height:1.7;color:#2A2118;text-indent:1.5em">He read it twice. Silver. A week ago he had been nothing at all.</p>
+  </div>
+
+  <div style="position:absolute;left:0;right:0;bottom:0;height:470px;border-radius:28px 28px 0 0;background:#13161F;border-top:1px solid #272E40;box-shadow:0 -12px 40px rgba(0,0,0,.6);padding:10px 20px 34px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px">
+    <div style="width:40px;height:5px;border-radius:3px;background:#3A4256;align-self:center"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:20px;font-weight:600;color:#F3B63A">Status Panel</span><button aria-label="Close" style="width:44px;height:44px;border:0;background:transparent;color:#94A3B8;font-size:22px">✕</button></div>
+    <span style="font-size:14px;color:#94A3B8;line-height:1.5">Changes here change Kael's status window too. Then Update the panel writes them into this chapter.</span>
+    <span style="font-size:13px;color:#94A3B8">Show these parts (Name is always shown)</span>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">
+      <button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #F3B63A;background:rgba(243,182,58,.16);color:#F3B63A;font-size:14px">Rank</button>
+      <button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #F3B63A;background:rgba(243,182,58,.16);color:#F3B63A;font-size:14px">Job</button>
+      <button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #272E40;background:transparent;color:#94A3B8;font-size:14px">Side Jobs</button>
+      <button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #F3B63A;background:rgba(243,182,58,.16);color:#F3B63A;font-size:14px">Skills</button>
+      <button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #F3B63A;background:rgba(243,182,58,.16);color:#F3B63A;font-size:14px">Talents</button>
+      <button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #272E40;background:transparent;color:#94A3B8;font-size:14px">Titles</button>
+    </div>
+    <div style="border:1px solid #38BDF8;border-radius:12px;padding:12px 14px;font-family:Merriweather,serif;font-size:13px;line-height:1.7;color:#E2E8F0">【Rank: <span style="color:#F3B63A">Gold Awakened</span>】<br>【Skills: Cinder Step (Lv.4), Ember Guard (Lv.1)】</div>
+    <div style="display:flex;gap:10px;margin-top:auto">
+      <button style="flex:1;height:52px;border-radius:14px;border:1px solid #3A4256;background:transparent;color:#94A3B8;font-size:16px">Close</button>
+      <button style="flex:1;height:52px;border:0;border-radius:14px;background:linear-gradient(180deg,#FFD36B,#C98A12);color:#0A0B0E;font-size:16px;font-weight:700">Update the panel</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":956}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

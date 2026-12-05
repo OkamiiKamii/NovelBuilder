@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scriptor — Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Outfit:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#F3B63A}a:hover{color:#FFD36B}
+button{font-family:Outfit,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width:440px;height:956px;box-sizing:border-box;padding-top:62px;background:radial-gradient(120% 50% at 100% 0%,#0F2A4A 0%,#0B1426 40%,#0A0B0E 80%);color:#F8FAFC;font-family:Outfit,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="padding:0 20px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0">
+    <h1 style="margin:0 0 6px;font-family:Cinzel,serif;font-size:32px;font-weight:700">Settings</h1>
+
+    <span style="font-size:12px;letter-spacing:2px;color:#F3B63A;font-weight:600;padding-left:4px">MULTIPLE ABILITIES FROM FICTION</span>
+    <div style="border:1px solid #22395F;border-radius:14px;background:rgba(19,22,31,.88);overflow:hidden">
+      <button style="width:100%;min-height:56px;border:0;border-bottom:1px solid #272E40;background:transparent;color:#F8FAFC;display:flex;align-items:center;gap:14px;padding:0 16px;text-align:left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3B63A" stroke-width="2" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:16px">Book details</span><span style="font-size:13px;color:#94A3B8">Title, author, blurb, cover</span></span><span style="color:#94A3B8">›</span></button>
+      <button style="width:100%;min-height:56px;border:0;background:transparent;color:#F8FAFC;display:flex;align-items:center;gap:14px;padding:0 16px;text-align:left"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F3B63A" stroke-width="2" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:16px">Save a backup</span><span style="font-size:13px;color:#94A3B8">To Files on this iPhone, or share it</span></span><span style="color:#94A3B8">›</span></button>
+    </div>
+
+    <span style="font-size:12px;letter-spacing:2px;color:#F3B63A;font-weight:600;padding-left:4px;margin-top:8px">WRITING</span>
+    <div style="border:1px solid #22395F;border-radius:14px;background:rgba(19,22,31,.88);overflow:hidden">
+      <div style="min-height:56px;border-bottom:1px solid #272E40;display:flex;align-items:center;gap:14px;padding:0 16px"><span style="flex:1;font-size:16px">Daily goal</span><span style="font-size:16px;color:#94A3B8">250 words</span><span style="color:#94A3B8">›</span></div>
+      <div style="min-height:56px;border-bottom:1px solid #272E40;display:flex;align-items:center;gap:14px;padding:0 16px"><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:16px">A nudge each day</span><span style="font-size:13px;color:#94A3B8">8:00 PM, never on a day you wrote</span></span><span role="switch" aria-checked="true" aria-label="Daily nudge" style="width:51px;height:31px;border-radius:16px;background:#F3B63A;position:relative;flex:none"><span style="position:absolute;right:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#F8FAFC"></span></span></div>
+      <div style="min-height:56px;border-bottom:1px solid #272E40;display:flex;align-items:center;gap:14px;padding:0 16px"><span style="flex:1;font-size:16px">Page</span><span style="font-size:16px;color:#94A3B8">Paper</span><span style="color:#94A3B8">›</span></div>
+      <div style="min-height:56px;display:flex;align-items:center;gap:14px;padding:0 16px"><span style="flex:1;font-size:16px">Haptics while writing</span><span role="switch" aria-checked="false" aria-label="Haptics while writing" style="width:51px;height:31px;border-radius:16px;background:#3A4256;position:relative;flex:none"><span style="position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#F8FAFC"></span></span></div>
+    </div>
+
+    <span style="font-size:12px;letter-spacing:2px;color:#F3B63A;font-weight:600;padding-left:4px;margin-top:8px">YOUR DATA</span>
+    <div style="border:1px solid #22395F;border-radius:14px;background:rgba(19,22,31,.88);overflow:hidden">
+      <div style="min-height:56px;border-bottom:1px solid #272E40;display:flex;align-items:center;gap:14px;padding:0 16px"><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:16px">Import &amp; export</span><span style="font-size:13px;color:#94A3B8">Word, PDF, EPUB, text, .novel.json</span></span><span style="color:#94A3B8">›</span></div>
+      <div style="min-height:56px;border-bottom:1px solid #272E40;display:flex;align-items:center;gap:14px;padding:0 16px"><span style="flex:1;font-size:16px">Backups &amp; restore points</span><span style="color:#94A3B8">›</span></div>
+      <div style="min-height:56px;display:flex;align-items:center;gap:14px;padding:0 16px"><span style="flex:1;display:flex;flex-direction:column"><span style="font-size:16px">Move from Android</span><span style="font-size:13px;color:#94A3B8">Open a .novel.json from AirDrop or Files</span></span><span style="color:#94A3B8">›</span></div>
+    </div>
+    <span style="font-size:13px;color:#94A3B8;padding:4px;line-height:1.5">Everything stays on this iPhone. No account, no cloud, nothing uploaded.</span>
+  </div>
+
+  <nav aria-label="Areas" style="height:83px;box-sizing:border-box;padding:8px 8px 0;border-top:1px solid #272E40;background:rgba(10,11,14,.92);display:grid;grid-template-columns:repeat(5,minmax(0,1fr))">
+    <a href="Main.dc.html" style="text-decoration:none;color:#94A3B8;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.8" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg>Library</a>
+    <a href="Write.dc.html" style="text-decoration:none;color:#94A3B8;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.8" aria-hidden="true"><path d="M20 4C10 4 6 10 5 19l2-1c1-3 3-5 6-6"/><path d="M5 19 3 21"/></svg>Write</a>
+    <a href="Organize.dc.html" style="text-decoration:none;color:#94A3B8;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="5"/><rect x="3" y="16" width="6" height="5"/><rect x="15" y="16" width="6" height="5"/><path d="M12 8v4M6 16v-4h12v4"/></svg>Organize</a>
+    <a href="Analytics.dc.html" style="text-decoration:none;color:#94A3B8;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="1.8" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</a>
+    <a href="Settings.dc.html" style="text-decoration:none;color:#F3B63A;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#F3B63A" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="9"/></svg>Settings</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":956}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

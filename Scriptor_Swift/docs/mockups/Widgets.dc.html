@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scriptor — Widgets and controls</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Outfit:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:440px;height:956px;box-sizing:border-box;padding:62px 24px 0;background:linear-gradient(160deg,#1B2A4A 0%,#2B1E3A 50%,#0A0B0E 100%);color:#F8FAFC;font-family:Outfit,sans-serif;display:flex;flex-direction:column;gap:22px;overflow:hidden">
+  <div style="text-align:center;display:flex;flex-direction:column;gap:2px"><span style="font-size:18px;font-weight:600;color:#CBD5E1">Friday 4 December</span><span style="font-size:84px;font-weight:600;line-height:1">20:14</span></div>
+
+  <div style="border-radius:22px;background:rgba(19,22,31,.78);border:1px solid #22395F;padding:14px 16px;display:flex;align-items:center;gap:14px">
+    <span style="width:40px;height:40px;border-radius:10px;background:linear-gradient(180deg,#FFD36B,#C98A12);display:flex;align-items:center;justify-content:center;font-family:Cinzel,serif;font-weight:700;color:#0A0B0E;flex:none">S</span>
+    <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:600">Scriptor</span><span style="font-size:14px;color:#CBD5E1">180 words to today's goal. Chapter 12 is waiting.</span></span>
+  </div>
+
+  <span style="font-size:12px;letter-spacing:2px;color:#F3B63A;font-weight:600">HOME SCREEN WIDGETS</span>
+  <div style="display:grid;grid-template-columns:170px 1fr;gap:18px">
+    <div style="height:170px;box-sizing:border-box;border-radius:24px;background:#13161F;border:1px solid #22395F;padding:14px;display:flex;flex-direction:column;justify-content:space-between">
+      <span style="font-size:11px;letter-spacing:1.5px;color:#F3B63A">TODAY</span>
+      <svg width="78" height="78" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="48" fill="none" stroke="#1C202D" stroke-width="14"/><circle cx="60" cy="60" r="48" fill="none" stroke="#F3B63A" stroke-width="14" stroke-linecap="round" stroke-dasharray="85 302" transform="rotate(-90 60 60)"/></svg>
+      <span style="font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700">70 / 250</span>
+    </div>
+    <div style="height:170px;box-sizing:border-box;border-radius:24px;background:#13161F;border:1px solid #22395F;padding:14px;display:flex;flex-direction:column;gap:6px">
+      <span style="font-size:11px;letter-spacing:1.5px;color:#F3B63A">KEEP WRITING</span>
+      <span style="font-family:Cinzel,serif;font-size:15px;font-weight:700;line-height:1.2">Multiple Abilities from Fiction</span>
+      <span style="font-size:13px;color:#94A3B8">12 · The Ash Trial</span>
+      <span style="margin-top:auto;height:36px;border-radius:12px;background:linear-gradient(180deg,#FFD36B,#C98A12);color:#0A0B0E;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">Open chapter</span>
+    </div>
+  </div>
+
+  <span style="font-size:12px;letter-spacing:2px;color:#F3B63A;font-weight:600">CONTROL CENTER &amp; LOCK SCREEN</span>
+  <div style="display:flex;gap:18px;align-items:center">
+    <div style="width:76px;height:76px;border-radius:38px;background:rgba(243,182,58,.9);display:flex;align-items:center;justify-content:center"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0A0B0E" stroke-width="2" aria-hidden="true"><path d="M20 4C10 4 6 10 5 19l2-1c1-3 3-5 6-6"/><path d="M5 19 3 21"/></svg></div>
+    <span style="font-size:14px;color:#CBD5E1;line-height:1.5;flex:1">Quick write: one tap opens the last chapter at the cursor.</span>
+  </div>
+  <div style="display:flex;gap:14px">
+    <div style="width:72px;height:72px;border-radius:36px;background:rgba(255,255,255,.12);display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700">6</span><span style="font-size:10px;color:#CBD5E1">days</span></div>
+    <div style="flex:1;height:72px;border-radius:20px;background:rgba(255,255,255,.12);padding:10px 14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:6px"><span style="font-size:13px">54,380 of 80,000 words</span><div style="height:6px;border-radius:3px;background:rgba(255,255,255,.2)"><div style="width:68%;height:100%;border-radius:3px;background:#F3B63A"></div></div></div>
+  </div>
+  <span style="font-size:12px;color:#94A3B8;line-height:1.5">The widgets read a small summary the app writes. They never open the library.</span>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":956}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
