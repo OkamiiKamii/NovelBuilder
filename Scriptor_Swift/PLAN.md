@@ -200,7 +200,7 @@ Each phase ends with tests passing, the QA agent's review, and (once a Mac exist
 | # | Phase | FEATURES.md | Done when |
 |---|---|---|---|
 | 0 | Setup: folders, XcodeGen, ScriptorCore package, theme, fonts, parity harness | — | Empty app opens with the tab bar; `swift test` runs. **Windows half done 2026-12-04** (countWords parity passes); Mac steps in `docs/phase0-mac.md` |
-| 1 | Storage: schema, autosave, drafts, restore points, backups, `.novel.json` v4 | 1–14 | An Android backup opens and saves back unchanged |
+| 1 | Storage: schema, autosave, drafts, restore points, backups, `.novel.json` v4 | 1–14 | An Android backup opens and saves back unchanged. **Core done on Windows 2026-12-04**: 14 novels round-trip and copy byte for byte like Android; a library file written by Android opens. Left for the app (phase 2): opening the library on launch with Try again (#1), the save pill (#6), saving when the app goes to the background (#7), Listen (#13), Settings text (#14). Review-copy permissions wait for phase 7 (read-only until then) |
 | 2 | Frame, Library, Settings | 15–71 | Library mock-up matches; novels create, open, close |
 | 3 | Write: editor bridge, contents, editor, desk, history, goals, reader | 72–134 | Write a chapter, autosave, reopen |
 | 4 | Characters, the Vault, relationships | 135–200 | Vault mock-up matches |

@@ -23,7 +23,8 @@ Run `swift test` (and on macOS the xcodebuild build) before declaring any task d
 - Never delete anything without permission: move it to `Safe_to_delete` on the desktop.
 - Check a path is free before creating a file; Write overwrites silently.
 - Never edit `*.xcodeproj` by hand; change `project.yml`.
-- `ScriptorCore` imports Foundation only (plus SQLite3). No UIKit/SwiftUI there.
+- `ScriptorCore` imports Foundation only (plus SQLite3). No UIKit/SwiftUI there. On Windows it uses the bundled SQLite source in `Sources/CSQLite` (never edit it; it is the official sqlite.org file).
+- After changing anything the Android code also does, run `node tool/parity/golden.mjs` and keep the parity tests passing.
 - The database schema and `.novel.json` v4 must stay identical to Android. Schema changes need the owner's yes.
 - Widgets and other extensions never open the library database; they read the App Group summary file.
 - No third-party packages without the owner's yes. No AI features, no games, no cloud, no accounts.
